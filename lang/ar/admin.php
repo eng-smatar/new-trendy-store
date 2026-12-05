@@ -7,6 +7,7 @@ return [
     'products' => 'المنتجات',
     'settings' => 'إعدادات الموقع',
     'reference' => 'رقم الطلب',
+    'product_reference' => 'رمز المنتج في مارت',
     'customer' => 'العميل',
     'phone' => 'الهاتف',
     'status' => 'الحالة',

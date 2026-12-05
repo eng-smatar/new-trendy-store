@@ -46,6 +46,8 @@ class ProductResource extends Resource
                 TextColumn::make('name')->label(__('admin.name'))->wrap()->searchable(query: function (Builder $query, string $search) {
                     $query->where('search_text', 'like', '%'.addcslashes(ArabicText::normalize($search), '%_\\').'%');
                 }),
+                // Searched through the name column: search_text holds the reference too.
+                TextColumn::make('reference')->label(__('admin.product_reference'))->placeholder('—')->copyable()->sortable(),
                 TextColumn::make('cost_price')->label(__('admin.unit_cost'))->money('ILS')->sortable(),
                 TextColumn::make('selling_price')->label(__('admin.selling_price'))->money('ILS')->sortable(),
                 TextColumn::make('profit')->label(__('admin.profit'))->money('ILS')
