@@ -9,6 +9,7 @@ use App\Services\Mart\MartClient;
 use App\Services\Mart\MartException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class SyncOrders extends Command
 {
@@ -18,7 +19,6 @@ class SyncOrders extends Command
 
     public function handle(MartClient $mart): int
     {
-        $started = now();
         $since = Setting::get('orders_synced_at');
         $page = 1;
         $done = [];
@@ -37,9 +37,14 @@ class SyncOrders extends Command
                     $reference = $summary['partner_reference'];
                     $order = Order::where('reference', $reference)->first();
 
-                    if ($order && ! isset($done[$reference])) {
+                    // The overlap, and a cursor that waits for Mart, list the same change again: read it once.
+                    $changedAt = $summary['updated_at'] ?? null;
+                    $seen = "mart-order-seen:$reference";
+
+                    if ($order && ! isset($done[$reference]) && ! ($changedAt && Cache::get($seen) === $changedAt)) {
                         $done[$reference] = true;
                         $this->update($mart, $order);
+                        Cache::put($seen, $changedAt, now()->addDays(7));
                     }
 
                     // Remember how far we got, so a failed run resumes here instead of starting over.
@@ -54,7 +59,6 @@ class SyncOrders extends Command
             return self::FAILURE;
         }
 
-        Setting::set('orders_synced_at', $started->toIso8601String());
         $this->info('Updated '.count($done).' orders.');
 
         return self::SUCCESS;

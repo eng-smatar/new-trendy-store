@@ -87,6 +87,25 @@ class CatalogTest extends TestCase
         Http::assertSent(fn ($request) => ! str_contains($request->url(), 'include='));
     }
 
+    public function test_changed_pass_reads_from_marts_cursor_and_removes_nothing(): void
+    {
+        Product::factory()->create(['id' => 2]);
+        Setting::set('products_updated_cursor', '2026-07-01T09:00:00+03:00');
+        Http::fake([
+            '*/categories' => Http::response(['data' => ['categories' => []]]),
+            '*/products*' => Http::response($this->page([
+                self::martProduct(1, 100, ['updated_at' => '2026-07-03T09:00:00+03:00']),
+                self::martProduct(3, 100, ['updated_at' => '2026-07-02T09:00:00+03:00']),
+            ])),
+        ]);
+
+        $this->artisan('mart:sync-catalog --changed')->assertSuccessful();
+
+        $this->assertNull(Product::find(2)->removed_at);
+        $this->assertSame('2026-07-03T09:00:00+03:00', Setting::get('products_updated_cursor'));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'updated_after=2026-07-01T09%3A00%3A00%2B03%3A00'));
+    }
+
     public function test_failed_page_removes_nothing(): void
     {
         Sleep::fake();

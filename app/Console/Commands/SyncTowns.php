@@ -16,7 +16,7 @@ class SyncTowns extends Command
     {
         $rows = [];
 
-        foreach ($mart->get('states')['data']['cities'] as $district) {
+        foreach ($mart->getPatiently('states')['data']['cities'] as $district) {
             foreach ($district['states'] as $town) {
                 $rows[] = [
                     'id' => $town['id'],

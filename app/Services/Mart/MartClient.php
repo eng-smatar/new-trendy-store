@@ -5,6 +5,7 @@ namespace App\Services\Mart;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
@@ -14,7 +15,7 @@ class MartClient
     /** @return array{data: array, meta: array} */
     public function get(string $path, array $query = [], int $timeout = 60): array
     {
-        return $this->send(fn (PendingRequest $http) => $http->get($path, $query), $timeout);
+        return $this->send('GET '.$path, fn (PendingRequest $http) => $http->get($path, $query), $timeout);
     }
 
     /**
@@ -39,11 +40,19 @@ class MartClient
     /** @return array{data: array, meta: array} */
     public function post(string $path, array $body = [], int $timeout = 60): array
     {
-        return $this->send(fn (PendingRequest $http) => $http->post($path, $body), $timeout);
+        return $this->send('POST '.$path, fn (PendingRequest $http) => $http->post($path, $body), $timeout);
     }
 
-    private function send(callable $call, int $timeout): array
+    private function send(string $endpoint, callable $call, int $timeout): array
     {
+        // Refused calls still use quota: until Retry-After has passed, answer for Mart without calling.
+        // Order references are dropped, as Mart limits the endpoint, not the order.
+        $block = 'mart-retry-at:'.preg_replace('/TW-\w+/', '*', $endpoint);
+
+        if (($wait = (int) Cache::get($block) - now()->getTimestamp()) > 0) {
+            throw new MartException(MartException::RATE_LIMITED, 'rate_limit_exceeded', 'Waiting out Mart\'s rate limit.', 429, [], $wait);
+        }
+
         $http = Http::baseUrl(rtrim((string) config('services.mart.base_url'), '/').'/api/v1/')
             ->withToken((string) config('services.mart.key'))
             ->acceptJson()
@@ -67,6 +76,10 @@ class MartClient
             $response->clientError() => MartException::REFUSED,
             default => MartException::UNKNOWN,
         };
+
+        if ($kind === MartException::RATE_LIMITED && ($retryAfter = (int) $response->header('Retry-After')) > 0) {
+            Cache::put($block, now()->getTimestamp() + $retryAfter, $retryAfter);
+        }
 
         throw new MartException(
             $kind,

@@ -100,6 +100,20 @@ class HardeningTest extends TestCase
         Sleep::assertSleptTimes(2);
     }
 
+    public function test_order_sync_reads_an_unchanged_order_once(): void
+    {
+        $reference = $this->order()->reference;
+        Http::fake([
+            '*/orders?*' => Http::response(['data' => ['orders' => [['partner_reference' => $reference, 'updated_at' => '2026-11-25T10:00:00+02:00']]], 'meta' => ['pagination' => ['has_next' => false]]]),
+            "*/orders/$reference" => Http::response(['data' => ['order' => []]]),
+        ]);
+
+        $this->artisan('mart:sync-orders')->assertSuccessful();
+        $this->artisan('mart:sync-orders')->assertSuccessful();
+
+        Http::assertSentCount(3); // two lists, one read
+    }
+
     public function test_reply_without_an_order_is_not_counted_as_sent(): void
     {
         $order = $this->order(['status' => OrderStatus::Approved, 'request_body' => ['x' => 1]]);

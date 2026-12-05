@@ -9,12 +9,14 @@ use App\Services\ArabicText;
 use App\Services\Mart\MartClient;
 use App\Services\Pricing;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class SyncCatalog extends Command
 {
-    protected $signature = 'mart:sync-catalog {--quick : Stock and prices only, without categories or descriptions}';
+    protected $signature = 'mart:sync-catalog {--quick : Stock and prices only, without categories or descriptions}
+        {--changed : Categories, and products edited since the last full or changed pass}';
 
     protected $description = 'Full sync of Mart categories and products';
 
@@ -32,7 +34,7 @@ class SyncCatalog extends Command
         }
 
         try {
-            $count = $this->sync($mart, (bool) $this->option('quick'));
+            $count = $this->sync($mart, (bool) $this->option('quick'), (bool) $this->option('changed'));
         } catch (Throwable $e) {
             Setting::set('sync_last_error', ['at' => now()->toIso8601String(), 'message' => $e->getMessage()]);
             report($e);
@@ -49,8 +51,12 @@ class SyncCatalog extends Command
         return self::SUCCESS;
     }
 
-    private function sync(MartClient $mart, bool $quick): int
+    private function sync(MartClient $mart, bool $quick, bool $changed): int
     {
+        // Mart's own latest updated_at, echoed back as sent. Without one, a changed pass is a full one.
+        $since = $changed ? Setting::get('products_updated_cursor') : null;
+        $latest = $since;
+
         if (! $quick) {
             $this->syncCategories($mart);
         }
@@ -62,7 +68,16 @@ class SyncCatalog extends Command
         $page = 1;
 
         do {
-            $response = $mart->getPatiently('products', ['page' => $page++, 'limit' => 1000] + ($quick ? [] : ['include' => 'description']));
+            $response = $mart->getPatiently('products', ['page' => $page++, 'limit' => 1000]
+                + ($quick ? [] : ['include' => 'description'])
+                + ($since ? ['updated_after' => $since] : []));
+
+            // Rows come in no promised order: keep the newest.
+            foreach ($response['data']['products'] as $p) {
+                if (isset($p['updated_at']) && (! $latest || Carbon::parse($p['updated_at'])->gt(Carbon::parse($latest)))) {
+                    $latest = $p['updated_at'];
+                }
+            }
 
             $rows = array_map(function (array $p) use ($overrides, $markup, $now) {
                 $cost = (float) $p['price']['group_price'];
@@ -102,13 +117,17 @@ class SyncCatalog extends Command
             array_push($seen, ...array_column($rows, 'id'));
         } while ($response['meta']['pagination']['has_next'] ?? false);
 
-        // Only reached when every page succeeded. An empty answer removes nothing.
-        if ($seen) {
+        // Only reached when every page succeeded. An empty answer, or a partial read, removes nothing.
+        if ($seen && ! $since) {
             Product::whereNull('removed_at')->whereNotIn('id', $seen)->update(['removed_at' => $now]);
         }
 
         // A price override or markup saved while pages were loading must win.
         Pricing::recalculate();
+
+        if (! $quick && $latest) {
+            Setting::set('products_updated_cursor', $latest);
+        }
 
         return count($seen);
     }

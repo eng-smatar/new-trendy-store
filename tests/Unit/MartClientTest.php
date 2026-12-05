@@ -21,6 +21,7 @@ class MartClientTest extends TestCase
 
     public function test_tells_refusal_rate_limit_and_unknown_apart(): void
     {
+        $this->freezeTime(); // the second 'limited' call reads the remaining wait
         Http::fake([
             '*/refused' => Http::response(['error' => ['code' => 'invalid_state']], 422),
             '*/limited' => Http::response(['error' => ['code' => 'rate_limit_exceeded']], 429, ['Retry-After' => '7']),
@@ -40,7 +41,9 @@ class MartClientTest extends TestCase
         $this->assertSame(MartException::REFUSED, $kind('refused')->kind);
         $this->assertSame('invalid_state', $kind('refused')->errorCode);
         $this->assertSame(7, $kind('limited')->retryAfter);
+        $this->assertSame(7, $kind('limited')->retryAfter); // answered from the block, without a call
         $this->assertSame(MartException::UNKNOWN, $kind('broken')->kind);
         $this->assertSame(MartException::UNKNOWN, $kind('down')->kind);
+        Http::assertSentCount(4); // refused twice, limited once (its repeat waited), broken; "down" is never recorded
     }
 }
