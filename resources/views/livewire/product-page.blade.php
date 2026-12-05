@@ -42,6 +42,9 @@
             <div class="space-y-3">
                 <h1 class="title-2 text-right" dir="auto">{{ $product->name }}</h1>
                 <x-price :amount="$product->selling_price" class="title-1 block text-brand" />
+                @if (filled($product->reference))
+                    <p class="text-muted">{{ __('store.product_reference') }}: <bdi dir="ltr" class="select-all">{{ $product->reference }}</bdi></p>
+                @endif
             </div>
 
             @if ($product->combinations)

@@ -11,6 +11,7 @@ return [
     'empty_store' => 'لا توجد منتجات بعد.',
     'out_of_stock' => 'غير متوفر',
     'in_stock' => 'متوفر',
+    'product_reference' => 'رمز المنتج',
     'results_for' => 'نتائج البحث عن: :q',
     'all_products' => 'كل المنتجات',
     'filters' => 'التصفية والترتيب',

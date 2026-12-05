@@ -153,6 +153,15 @@ class CatalogTest extends TestCase
         $this->assertTrue($free->isVisible());
     }
 
+    public function test_product_page_shows_the_reference_when_there_is_one(): void
+    {
+        $with = Product::factory()->create(['reference' => 'AB-123']);
+        $without = Product::factory()->create();
+
+        $this->get('/products/'.$with->id)->assertSee(__('store.product_reference'))->assertSee('AB-123');
+        $this->get('/products/'.$without->id)->assertDontSee(__('store.product_reference'));
+    }
+
     public function test_search_ignores_hamza_and_hides_hidden_products(): void
     {
         Product::factory()->create(['name' => 'أحذية رياضية']);
