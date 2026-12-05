@@ -29,9 +29,6 @@ class Catalog extends Component
     public string $max = '';
 
     #[Url]
-    public bool $available = false;
-
-    #[Url]
     public string $sort = 'newest';
 
     public function mount(?int $id = null): void
@@ -64,8 +61,7 @@ class Catalog extends Component
                 }
             })
             ->when(is_numeric($this->min), fn ($query) => $query->where('selling_price', '>=', (float) $this->min))
-            ->when(is_numeric($this->max), fn ($query) => $query->where('selling_price', '<=', (float) $this->max))
-            ->when($this->available, fn ($query) => $query->where('total_quantity', '>', 0));
+            ->when(is_numeric($this->max), fn ($query) => $query->where('selling_price', '<=', (float) $this->max));
 
         match ($this->sort) {
             'price_asc' => $products->orderBy('selling_price'),

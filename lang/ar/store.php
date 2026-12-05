@@ -20,7 +20,6 @@ return [
     'sort_newest' => 'الأحدث',
     'sort_price_asc' => 'السعر: من الأقل',
     'sort_price_desc' => 'السعر: من الأعلى',
-    'available_only' => 'المتوفر فقط',
     'no_results' => 'لم نجد منتجات مطابقة.',
     'back_home' => 'العودة إلى الرئيسية',
     'count' => 'عدد النتائج: :count',

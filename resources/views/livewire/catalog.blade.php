@@ -17,7 +17,7 @@
     {{-- Filters stay folded on phones and lie open as one row from tablet up. --}}
     <div x-data="{ open: false }" class="mt-6 border-y border-line py-4">
         <button type="button" class="btn-ghost w-full md:hidden" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-expanded="false" aria-controls="filters">{{ __('store.filters') }}</button>
-        <div id="filters" class="mt-4 gap-3 md:mt-0 md:!grid md:grid-cols-4 md:items-end md:gap-6" x-bind:class="open ? 'grid' : 'hidden'" wire:ignore.self>
+        <div id="filters" class="mt-4 gap-3 md:mt-0 md:!grid md:grid-cols-3 md:items-end md:gap-6" x-bind:class="open ? 'grid' : 'hidden'" wire:ignore.self>
             <div>
                 <label for="sort" class="label">{{ __('store.sort') }}</label>
                 <select id="sort" wire:model.live="sort" class="field">
@@ -34,10 +34,6 @@
                 <label for="max" class="label">{{ __('store.price_to') }}</label>
                 <input id="max" type="number" min="0" inputmode="decimal" wire:model.live.debounce.500ms="max" class="field">
             </div>
-            <label class="flex min-h-12 items-center gap-3">
-                <input type="checkbox" wire:model.live="available" class="size-5 accent-brand">
-                {{ __('store.available_only') }}
-            </label>
         </div>
     </div>
 

@@ -22,7 +22,8 @@ class ProductPage extends Component
 
     public function mount(int $id): void
     {
-        $product = Product::visible()->findOrFail($id);
+        // Mart asks to keep a sold-out product's page live; it only leaves the listings.
+        $product = Product::visible(soldOutToo: true)->findOrFail($id);
         $this->productId = $product->id;
         $this->combinationId = collect($product->combinations)->firstWhere('available_quantity', '>', 0)['id']
             ?? $product->combinations[0]['id'] ?? null;
@@ -30,7 +31,7 @@ class ProductPage extends Component
 
     public function addToCart(Cart $cart): void
     {
-        $product = Product::visible()->findOrFail($this->productId);
+        $product = Product::visible(soldOutToo: true)->findOrFail($this->productId);
         $inCart = $cart->raw()[$product->id.':'.$this->combinationId] ?? 0;
         $quantity = max(1, $this->quantity);
 
@@ -48,7 +49,7 @@ class ProductPage extends Component
 
     public function render()
     {
-        $product = Product::visible()->findOrFail($this->productId);
+        $product = Product::visible(soldOutToo: true)->findOrFail($this->productId);
         $images = $product->combination($this->combinationId)['images'] ?? [];
 
         return view('livewire.product-page', [
@@ -57,7 +58,7 @@ class ProductPage extends Component
             'stock' => $product->stock($this->combinationId),
             'related' => $product->category_id
                 ? Product::visible()->where('category_id', $product->category_id)->where('id', '!=', $product->id)
-                    ->where('total_quantity', '>', 0)->orderByDesc('id')->limit(4)->get()
+                    ->orderByDesc('id')->limit(4)->get()
                 : collect(),
         ])->title($product->name);
     }

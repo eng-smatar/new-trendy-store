@@ -151,7 +151,17 @@ class CatalogTest extends TestCase
         Product::factory()->count(30)->create();
 
         Livewire::test(Catalog::class)->call('nextPage')->assertSet('paginators.page', 2)
-            ->set('available', true)->assertSet('paginators.page', 1);
+            ->set('min', '1')->assertSet('paginators.page', 1);
+    }
+
+    public function test_sold_out_products_leave_the_listings_but_keep_their_page(): void
+    {
+        $soldOut = Product::factory()->create(['name' => 'Oud', 'total_quantity' => 0, 'featured' => true]);
+
+        $this->assertSame(0, Product::visible()->count());
+        Livewire::test(Catalog::class)->assertDontSee('Oud');
+        $this->assertCount(0, Livewire::test(Home::class)->viewData('featured'));
+        $this->get('/products/'.$soldOut->id)->assertOk()->assertSee(__('store.out_of_stock'));
     }
 
     public function test_categories_show_arabic_names_and_sync_keeps_the_admins_own(): void

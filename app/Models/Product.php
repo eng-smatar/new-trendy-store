@@ -59,10 +59,14 @@ class Product extends Model
         $query->where('mart_active', true)->where('hidden', false)->whereNull('removed_at')->where('selling_price', '>', 0);
     }
 
-    /** What shoppers see: sellable and within the listing filters in settings. */
-    public function scopeVisible(Builder $query): void
+    /** What shoppers see: sellable, in stock and within the listing filters in settings. */
+    public function scopeVisible(Builder $query, bool $soldOutToo = false): void
     {
         $query->sellable();
+
+        if (! $soldOutToo) {
+            $query->where('total_quantity', '>', 0);
+        }
 
         if (($minProfit = (float) Setting::get('listing_min_profit')) > 0) {
             // CAST: bound decimals arrive as text, which SQLite would not compare as numbers.
