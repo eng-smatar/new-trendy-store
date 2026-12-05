@@ -59,7 +59,7 @@ return [
     'featured' => 'Featured',
     'mart_active' => 'Active in Mart',
     'set_price' => 'Set price',
-    'price_help' => 'Cost is ₪:cost. Leave empty to use the markup.',
+    'price_help' => 'Cost is ₪:cost. Leave empty to use Mart\'s price (₪:public).',
     'refresh_now' => 'Refresh from Mart now',
     'refresh_queued' => 'Refresh queued',
     'last_sync' => 'Last successful sync',
@@ -118,7 +118,6 @@ return [
         'ordering_enabled' => 'Accept orders',
         'closed_message' => 'Closed message',
         'min_order_amount' => 'Minimum order amount',
-        'markup_percent' => 'Markup',
         'delivery_estimate' => 'Delivery estimate text',
     ],
     'earning' => [

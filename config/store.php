@@ -22,7 +22,6 @@ return [
         'ordering_enabled' => true,
         'closed_message' => 'استقبال الطلبات متوقف حالياً.',
         'min_order_amount' => 0,
-        'markup_percent' => 20,
         'free_from' => ['default' => 250, 'Jerusalem' => 500, 'Isreal' => 1000],
         'delivery_estimate' => 'التوصيل خلال 2 - 5 أيام',
     ],

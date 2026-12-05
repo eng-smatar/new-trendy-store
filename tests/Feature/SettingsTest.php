@@ -27,17 +27,14 @@ class SettingsTest extends TestCase
         return $user;
     }
 
-    public function test_saved_settings_show_publicly_and_markup_reprices(): void
+    public function test_saved_settings_show_publicly(): void
     {
         $this->admin();
-        $product = Product::factory()->create();
-
         Livewire::test(ManageSettings::class)
-            ->set('data.store_name', 'متجري')->set('data.contact_phone', '0599111222')->set('data.markup_percent', 50)
+            ->set('data.store_name', 'متجري')->set('data.contact_phone', '0599111222')
             ->call('save')->assertHasNoFormErrors();
 
         $this->get('/')->assertOk()->assertSee('متجري')->assertSee('0599111222');
-        $this->assertEquals(150, $product->fresh()->selling_price);
     }
 
     public function test_invalid_input_keeps_the_old_value(): void

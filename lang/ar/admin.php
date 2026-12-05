@@ -59,7 +59,7 @@ return [
     'featured' => 'مميز',
     'mart_active' => 'فعّال في مارت',
     'set_price' => 'تحديد السعر',
-    'price_help' => 'التكلفة :cost ₪. اتركه فارغاً لاستخدام هامش الربح.',
+    'price_help' => 'التكلفة :cost ₪. اتركه فارغاً لاستخدام سعر مارت (:public ₪).',
     'refresh_now' => 'تحديث من مارت الآن',
     'refresh_queued' => 'بدأ التحديث في الخلفية',
     'last_sync' => 'آخر تحديث ناجح',
@@ -118,7 +118,6 @@ return [
         'ordering_enabled' => 'استقبال الطلبات',
         'closed_message' => 'رسالة الإغلاق',
         'min_order_amount' => 'الحد الأدنى للطلب',
-        'markup_percent' => 'هامش الربح',
         'delivery_estimate' => 'نص مدة التوصيل',
     ],
     'earning' => [

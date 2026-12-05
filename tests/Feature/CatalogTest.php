@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Services\Cart;
 use App\Services\Pricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Livewire\Livewire;
@@ -24,7 +25,7 @@ class CatalogTest extends TestCase
     {
         return array_replace([
             'product_id' => $id, 'reference' => "R$id", 'name' => "منتج $id", 'status' => 'active', 'brand' => null,
-            'category' => null, 'price' => ['group_price' => $cost], 'total_quantity' => 3, 'in_stock' => true,
+            'category' => null, 'price' => ['group_price' => $cost, 'public_price' => round($cost * 1.2, 2)], 'total_quantity' => 3, 'in_stock' => true,
             'cover_image' => null, 'images' => [], 'combinations' => [], 'description' => '', 'description_short' => '',
         ], $extra);
     }
@@ -36,20 +37,22 @@ class CatalogTest extends TestCase
 
     public function test_price_never_drops_below_cost(): void
     {
-        $this->assertSame(120.0, Pricing::selling(100));
-        $this->assertSame(120.0, Pricing::selling(100, 50)); // overtaken override: markup instead
-        $this->assertSame(100.0, Pricing::selling(100, 100));
-        $this->assertSame(150.0, Pricing::selling(100, 150));
+        $this->assertSame(120.0, Pricing::selling(100, 120));
+        $this->assertSame(120.0, Pricing::selling(100, 120, 50)); // overtaken override: Mart's price instead
+        $this->assertSame(100.0, Pricing::selling(100, 120, 100));
+        $this->assertSame(150.0, Pricing::selling(100, 120, 150));
+        $this->assertSame(100.0, Pricing::selling(100, 80)); // never below cost
+        $this->assertSame(100.0, Pricing::selling(100, null)); // not synced yet
 
         $product = Product::factory()->create(['price_override' => 110]);
-        $product->update(['cost_price' => 130]);
-        $this->assertEquals(156, $product->selling_price); // cost 130 + 20%, not the old 110
+        $product->update(['cost_price' => 130, 'public_price' => 140]);
+        $this->assertEquals(140, $product->selling_price); // not the old 110
 
         Product::factory()->create(['id' => 7]);
-        Setting::set('markup_percent', 50);
-        Pricing::recalculate();
-        $this->assertEquals(150, Product::find(7)->selling_price);
-        $this->assertEquals(195, $product->fresh()->selling_price); // the SQL rule agrees: 130 + 50%
+        DB::table('products')->update(['selling_price' => 0]);
+        Pricing::recalculate(); // the SQL rule agrees
+        $this->assertEquals(120, Product::find(7)->selling_price);
+        $this->assertEquals(140, $product->fresh()->selling_price);
     }
 
     public function test_sync_keeps_admin_fields_and_marks_missing_products(): void
@@ -82,7 +85,7 @@ class CatalogTest extends TestCase
 
         $product = Product::find(1);
         $this->assertSame(['وصف', 0], [$product->description, $product->total_quantity]);
-        $this->assertEquals(240, $product->selling_price);
+        $this->assertEquals([240, 240], [$product->public_price, $product->selling_price]);
         Http::assertSentCount(1); // no categories
         Http::assertSent(fn ($request) => ! str_contains($request->url(), 'include='));
     }

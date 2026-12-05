@@ -61,6 +61,7 @@ class Checkout
             // Saving recalculates the selling price from the new cost.
             $product->fill($row ? [
                 'cost_price' => $row['price']['group_price'],
+                'public_price' => $row['price']['public_price'] ?? null,
                 'mart_active' => $row['status'] === 'active',
                 'total_quantity' => $row['in_stock'] ? (int) $row['total_quantity'] : 0,
                 'combinations' => $row['combinations'] ?? [],

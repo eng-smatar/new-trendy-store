@@ -21,6 +21,7 @@ class Product extends Model
             'images' => 'array',
             'combinations' => 'array',
             'cost_price' => 'decimal:2',
+            'public_price' => 'decimal:2',
             'price_override' => 'decimal:2',
             'selling_price' => 'decimal:2',
             'mart_active' => 'boolean',
@@ -34,7 +35,11 @@ class Product extends Model
     protected static function booted(): void
     {
         static::saving(function (self $product) {
-            $product->selling_price = Pricing::selling((float) $product->cost_price, $product->price_override === null ? null : (float) $product->price_override);
+            $product->selling_price = Pricing::selling(
+                (float) $product->cost_price,
+                $product->public_price === null ? null : (float) $product->public_price,
+                $product->price_override === null ? null : (float) $product->price_override,
+            );
         });
     }
 

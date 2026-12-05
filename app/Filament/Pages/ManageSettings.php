@@ -5,7 +5,6 @@ namespace App\Filament\Pages;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
-use App\Services\Pricing;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -35,7 +34,7 @@ class ManageSettings extends Page
         'page_about', 'page_delivery', 'page_privacy', 'page_terms',
         'seo_title', 'seo_description', 'seo_image',
         'listing_min_profit', 'listing_categories',
-        'ordering_enabled', 'closed_message', 'min_order_amount', 'markup_percent',
+        'ordering_enabled', 'closed_message', 'min_order_amount',
         'free_from', 'delivery_estimate',
     ];
 
@@ -71,7 +70,6 @@ class ManageSettings extends Page
                     Toggle::make('ordering_enabled')->label(__('admin.fields.ordering_enabled')),
                     $text('closed_message', 300)->required(),
                     $money('min_order_amount', __('admin.fields.min_order_amount')),
-                    $money('markup_percent', __('admin.fields.markup_percent'))->suffix('%')->maxValue(1000),
                 ]),
                 Tab::make(__('admin.tabs.listing'))->schema([
                     Text::make(fn () => __('admin.listed_now', [
@@ -159,15 +157,10 @@ class ManageSettings extends Page
     public function save(): void
     {
         $data = $this->form->getState();
-        $oldMarkup = (float) Setting::get('markup_percent');
 
         foreach (self::KEYS as $key) {
             $value = $data[$key] ?? null;
             Setting::set($key, in_array($key, ['social_links', 'listing_categories'], true) ? array_values($value ?? []) : $value);
-        }
-
-        if ((float) Setting::get('markup_percent') !== $oldMarkup) {
-            Pricing::recalculate();
         }
 
         // A save may change the period or what is listed: pick the slider again.

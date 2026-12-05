@@ -25,6 +25,7 @@ Sources: docs.mart.ps and its `openapi.json`, read-only and dry-run calls to the
 - **Rationale**: Adequate for ~19,000 rows, no search service. If searches get slow, move to a full-text engine.
 
 ## Pricing
+- **Superseded 2026-12-05** (owner's decision): `selling = override ?? public_price`, never below cost; there is no markup setting.
 - **Decision**: `selling = override ?? round(cost × (1 + markup%), 2)`, never below cost; stored on the product and recalculated on sync or markup change. Initial markup 20% (owner to set).
 - **Rationale**: In the sandbox `public_price` equals `group_price` for all 19,039 products (audited 2026-11-25), so there it cannot serve as a retail price, and any markup is above what mart.ps charges its own visitors. Mart documents `public_price` as a recommended retail price that can exceed `group_price`: check the live account before settling the markup.
 - **Stale prices**: a refusal such as `price_below_minimum` re-reads those products at once.

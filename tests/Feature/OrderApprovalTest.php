@@ -6,10 +6,8 @@ use App\Enums\OrderStatus;
 use App\Jobs\SubmitOrderToMart;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Setting;
 use App\Services\CheckoutException;
 use App\Services\OrderApproval;
-use App\Services\Pricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -58,12 +56,11 @@ class OrderApprovalTest extends TestCase
         return Http::recorded(fn ($r) => str_ends_with($r->url(), '/api/v1/orders'))->map(fn ($pair) => $pair[0]->body())->values()->all();
     }
 
-    public function test_approval_sends_once_and_keeps_the_agreed_price_after_a_markup_change(): void
+    public function test_approval_sends_once_and_keeps_the_agreed_price_after_a_price_change(): void
     {
         $order = $this->order();
         $this->mart($this->created());
-        Setting::set('markup_percent', 80);
-        Pricing::recalculate();
+        Product::query()->first()->update(['public_price' => 180]);
 
         $this->approval()->approve($order);
         SubmitOrderToMart::dispatchSync($order->id); // a second run does nothing

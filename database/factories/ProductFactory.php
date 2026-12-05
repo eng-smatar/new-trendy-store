@@ -13,6 +13,7 @@ class ProductFactory extends Factory
             'id' => fake()->unique()->numberBetween(1, 1_000_000),
             'name' => 'منتج '.fake()->unique()->numberBetween(1, 1_000_000),
             'cost_price' => 100,
+            'public_price' => fn (array $a) => round($a['cost_price'] * 1.2, 2),
             'total_quantity' => 5,
             'mart_active' => true,
             'hidden' => false,

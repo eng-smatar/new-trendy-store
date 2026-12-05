@@ -62,7 +62,6 @@ class SyncCatalog extends Command
         }
 
         $overrides = Product::whereNotNull('price_override')->pluck('price_override', 'id');
-        $markup = (float) Setting::get('markup_percent');
         $now = now();
         $seen = [];
         $page = 1;
@@ -79,8 +78,9 @@ class SyncCatalog extends Command
                 }
             }
 
-            $rows = array_map(function (array $p) use ($overrides, $markup, $now) {
+            $rows = array_map(function (array $p) use ($overrides, $now) {
                 $cost = (float) $p['price']['group_price'];
+                $public = (float) ($p['price']['public_price'] ?? $cost);
                 $override = isset($overrides[$p['product_id']]) ? (float) $overrides[$p['product_id']] : null;
 
                 return [
@@ -92,7 +92,8 @@ class SyncCatalog extends Command
                     'category_id' => $p['category']['category_id'] ?? null,
                     'brand_name' => $p['brand']['name'] ?? null,
                     'cost_price' => $cost,
-                    'selling_price' => Pricing::selling($cost, $override, $markup),
+                    'public_price' => $public,
+                    'selling_price' => Pricing::selling($cost, $public, $override),
                     'images' => json_encode($p['images'] ?? []),
                     'cover_image' => $p['cover_image'] ?? null,
                     'combinations' => json_encode($p['combinations'] ?? [], JSON_UNESCAPED_UNICODE),
@@ -122,7 +123,7 @@ class SyncCatalog extends Command
             Product::whereNull('removed_at')->whereNotIn('id', $seen)->update(['removed_at' => $now]);
         }
 
-        // A price override or markup saved while pages were loading must win.
+        // A price override saved while pages were loading must win.
         Pricing::recalculate();
 
         if (! $quick && $latest) {

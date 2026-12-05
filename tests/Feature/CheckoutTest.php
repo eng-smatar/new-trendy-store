@@ -74,8 +74,7 @@ class CheckoutTest extends TestCase
         $this->fill($product)->assertSet('shownTotal', 120.0); // margin 20 covers fee 20
 
         app(Cart::class)->clear();
-        Setting::set('markup_percent', 0);
-        $product->save();
+        $product->update(['public_price' => 100]);
         $this->fill($product)->assertSet('shownTotal', 120.0); // 100 + fee: no margin
     }
 

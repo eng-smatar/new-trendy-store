@@ -50,7 +50,7 @@ class ProductResource extends Resource
                 TextColumn::make('selling_price')->label(__('admin.selling_price'))->money('ILS')->sortable(),
                 TextColumn::make('profit')->label(__('admin.profit'))->money('ILS')
                     ->state(fn (Product $record) => round($record->selling_price - $record->cost_price, 2))
-                    // Percentage is on cost, like the markup setting.
+                    // Percentage is on cost.
                     ->description(fn (Product $record) => $record->cost_price > 0
                         ? round(($record->selling_price - $record->cost_price) / $record->cost_price * 100, 1).'%'
                         : null)
@@ -72,7 +72,7 @@ class ProductResource extends Resource
                 Action::make('price')->label(__('admin.set_price'))->icon('heroicon-o-pencil')
                     ->schema(fn (Product $record) => [
                         TextInput::make('price_override')->label(__('admin.price_override'))
-                            ->helperText(__('admin.price_help', ['cost' => $record->cost_price]))
+                            ->helperText(__('admin.price_help', ['cost' => $record->cost_price, 'public' => $record->public_price ?? '—']))
                             ->numeric()->minValue((float) $record->cost_price)->maxValue(99999999)
                             ->validationMessages(['min' => __('admin.errors.override_below_cost', ['cost' => $record->cost_price])]),
                     ])

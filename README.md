@@ -39,7 +39,7 @@ Queued jobs run on Redis through [Horizon](https://laravel.com/docs/horizon); it
 - `MART_BASE_URL=https://mart.ps` with the `mk_live_` key. Keys never go in git.
 - Behind a proxy or CDN, configure trusted proxies, or the per-IP order limit sees one address.
 - Confirm with Mart that you may sell through your own website.
-- In `/admin` settings: set your markup (starts at 20%), store name, contacts and policy pages.
+- In `/admin` settings: prices come from Mart's public price unless you set one on a product; set the store name, contacts and policy pages.
 - Back up the database and `storage/app/public`.
 
 ## Updating
