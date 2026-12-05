@@ -74,6 +74,22 @@ class CatalogTest extends TestCase
         $this->assertNotNull(Setting::get('sync_last_success'));
     }
 
+    public function test_a_later_pass_removes_only_what_it_did_not_read(): void
+    {
+        $rows = [self::martProduct(1), self::martProduct(2)];
+        Http::fake(['*/products*' => function () use (&$rows) {
+            return Http::response($this->page($rows));
+        }]);
+        $this->artisan('mart:sync-catalog --quick')->assertSuccessful();
+
+        $this->travel(15)->minutes();
+        array_pop($rows);
+        $this->artisan('mart:sync-catalog --quick')->assertSuccessful();
+
+        $this->assertNull(Product::find(1)->removed_at);
+        $this->assertNotNull(Product::find(2)->removed_at);
+    }
+
     public function test_quick_pass_updates_stock_and_price_but_keeps_descriptions(): void
     {
         Product::factory()->create(['id' => 1, 'description' => 'وصف']);

@@ -63,7 +63,7 @@ class SyncCatalog extends Command
 
         $overrides = Product::whereNotNull('price_override')->pluck('price_override', 'id');
         $now = now();
-        $seen = [];
+        $count = 0;
         $page = 1;
 
         do {
@@ -115,12 +115,15 @@ class SyncCatalog extends Command
                 $keep = ['id', 'created_at', ...($quick ? ['description', 'description_short'] : [])];
                 Product::upsert($rows, ['id'], array_values(array_diff(array_keys($rows[0]), $keep)));
             }
-            array_push($seen, ...array_column($rows, 'id'));
+            $count += count($rows);
         } while ($response['meta']['pagination']['has_next'] ?? false);
 
         // Only reached when every page succeeded. An empty answer, or a partial read, removes nothing.
-        if ($seen && ! $since) {
-            Product::whereNull('removed_at')->whereNotIn('id', $seen)->update(['removed_at' => $now]);
+        if ($count && ! $since) {
+            // Every row read was stamped $now. A list of their ids would exceed MySQL's 65,535 placeholders.
+            Product::whereNull('removed_at')
+                ->where(fn ($q) => $q->whereNull('synced_at')->orWhere('synced_at', '!=', $now))
+                ->update(['removed_at' => $now]);
         }
 
         // A price override saved while pages were loading must win.
@@ -130,7 +133,7 @@ class SyncCatalog extends Command
             Setting::set('products_updated_cursor', $latest);
         }
 
-        return count($seen);
+        return $count;
     }
 
     private function syncCategories(MartClient $mart): void
