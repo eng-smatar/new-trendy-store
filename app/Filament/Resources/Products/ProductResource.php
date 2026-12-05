@@ -50,9 +50,9 @@ class ProductResource extends Resource
                 TextColumn::make('selling_price')->label(__('admin.selling_price'))->money('ILS')->sortable(),
                 TextColumn::make('profit')->label(__('admin.profit'))->money('ILS')
                     ->state(fn (Product $record) => round($record->selling_price - $record->cost_price, 2))
-                    // Percentage is on cost.
-                    ->description(fn (Product $record) => $record->cost_price > 0
-                        ? round(($record->selling_price - $record->cost_price) / $record->cost_price * 100, 1).'%'
+                    // Percentage is the share of the selling price that is profit.
+                    ->description(fn (Product $record) => $record->selling_price > 0
+                        ? round(($record->selling_price - $record->cost_price) / $record->selling_price * 100, 1).'%'
                         : null)
                     ->color(fn (Product $record) => $record->selling_price > $record->cost_price ? 'success' : 'danger')
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw(
