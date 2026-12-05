@@ -131,7 +131,7 @@ class ManageSettings extends Page
     }
 
     /** Full path of every category, in the panel's language. */
-    private static function categoryOptions(): array
+    public static function categoryOptions(): array
     {
         return app()->getLocale() === 'ar'
             ? Category::pathLabels()->map(fn (array $labels) => implode(' › ', $labels))->all()

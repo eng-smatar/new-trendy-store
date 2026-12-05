@@ -78,6 +78,16 @@ return [
     'save' => 'Save',
     'saved' => 'Saved',
     'whatsapp_help' => 'Digits only, with country code',
+    'filters' => [
+        'in_store' => 'Shown in store',
+        'in_stock' => 'In stock',
+        'has_profit' => 'Has profit',
+        'own_price' => 'Has own price',
+        'category' => 'Category',
+        'brand' => 'Brand',
+        'from' => 'from',
+        'to' => 'to',
+    ],
     'tabs' => [
         'listing' => 'Product listing',
         'ordering' => 'Ordering',

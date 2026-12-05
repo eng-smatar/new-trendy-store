@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -50,6 +51,26 @@ class AdminAccessTest extends TestCase
             ->assertTableColumnStateSet('profit', 0.0, $none)
             ->sortTable('profit', 'desc')->assertCanSeeTableRecords([$big, $small, $none], inOrder: true)
             ->sortTable('profit', 'asc')->assertCanSeeTableRecords([$none, $small, $big], inOrder: true);
+    }
+
+    public function test_product_list_filters(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Category::create(['id' => 1, 'name' => 'home']);
+        Category::create(['id' => 2, 'name' => 'home > lamps']);
+        $lamp = Product::factory()->create(['category_id' => 2, 'brand_name' => 'Lux', 'price_override' => 175]); // profit 75
+        $soldOut = Product::factory()->create(['total_quantity' => 0, 'public_price' => 100]); // no profit
+
+        foreach ([
+            ['in_store', true], ['in_stock', true], ['has_profit', true], ['price_override', true],
+            ['category', 1], ['brand_name', 'Lux'], ['selling_price_range', ['from' => 150]], ['profit_range', ['from' => 50, 'to' => 80]],
+        ] as [$filter, $value]) {
+            Livewire::test(ListProducts::class)->filterTable($filter, $value)
+                ->assertCanSeeTableRecords([$lamp])->assertCanNotSeeTableRecords([$soldOut]);
+        }
+
+        Livewire::test(ListProducts::class)->filterTable('in_store', false)
+            ->assertCanSeeTableRecords([$soldOut])->assertCanNotSeeTableRecords([$lamp]);
     }
 
     public function test_horizon_dashboard_needs_a_signed_in_admin(): void

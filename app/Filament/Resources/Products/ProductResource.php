@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Models\Category;
 use App\Models\Product;
 use App\Services\ArabicText;
 use Filament\Actions\Action;
@@ -11,6 +13,8 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,10 +70,35 @@ class ProductResource extends Resource
                 ToggleColumn::make('featured')->label(__('admin.featured')),
             ])
             ->filters([
+                TernaryFilter::make('in_store')->label(__('admin.filters.in_store'))->queries(
+                    true: fn (Builder $query) => $query->whereIn('id', Product::visible()->select('id')),
+                    false: fn (Builder $query) => $query->whereNotIn('id', Product::visible()->select('id')),
+                ),
+                TernaryFilter::make('in_stock')->label(__('admin.filters.in_stock'))->queries(
+                    true: fn (Builder $query) => $query->where('total_quantity', '>', 0),
+                    false: fn (Builder $query) => $query->where('total_quantity', '<=', 0),
+                ),
+                TernaryFilter::make('has_profit')->label(__('admin.filters.has_profit'))->queries(
+                    true: fn (Builder $query) => $query->whereColumn('selling_price', '>', 'cost_price'),
+                    false: fn (Builder $query) => $query->whereColumn('selling_price', '<=', 'cost_price'),
+                ),
+                TernaryFilter::make('price_override')->label(__('admin.filters.own_price'))->nullable(),
+                SelectFilter::make('category')->label(__('admin.filters.category'))->searchable()
+                    ->options(fn () => ManageSettings::categoryOptions())
+                    // A category includes its subcategories.
+                    ->query(fn (Builder $query, array $data) => $query->when(
+                        $data['value'],
+                        fn (Builder $query, $id) => $query->whereIn('category_id', Category::findOrFail($id)->branchIds()),
+                    )),
+                SelectFilter::make('brand_name')->label(__('admin.filters.brand'))->searchable()
+                    ->options(fn () => Product::whereNotNull('brand_name')->distinct()->orderBy('brand_name')->pluck('brand_name', 'brand_name')->all()),
+                self::rangeFilter('selling_price', __('admin.selling_price')),
+                self::rangeFilter('profit', __('admin.profit'), 'ROUND(selling_price - cost_price, 2)'),
                 TernaryFilter::make('featured')->label(__('admin.featured')),
                 TernaryFilter::make('hidden')->label(__('admin.hidden')),
                 TernaryFilter::make('mart_active')->label(__('admin.mart_active')),
             ])
+            ->filtersFormColumns(2)
             ->recordActions([
                 Action::make('price')->label(__('admin.set_price'))->icon('heroicon-o-pencil')
                     ->schema(fn (Product $record) => [
@@ -83,6 +112,24 @@ class ProductResource extends Resource
                         'price_override' => filled($data['price_override']) ? $data['price_override'] : null,
                     ])),
             ]);
+    }
+
+    private static function rangeFilter(string $name, string $label, ?string $expression = null): Filter
+    {
+        $column = $expression ?? $name;
+
+        return Filter::make($name.'_range')
+            ->schema([
+                TextInput::make('from')->label($label.' — '.__('admin.filters.from'))->numeric(),
+                TextInput::make('to')->label($label.' — '.__('admin.filters.to'))->numeric(),
+            ])
+            // CAST: bound decimals arrive as text, which SQLite would not compare as numbers.
+            ->query(fn (Builder $query, array $data) => $query
+                ->when(is_numeric($data['from'] ?? null), fn (Builder $q) => $q->whereRaw("$column >= CAST(? AS DECIMAL(10,2))", [$data['from']]))
+                ->when(is_numeric($data['to'] ?? null), fn (Builder $q) => $q->whereRaw("$column <= CAST(? AS DECIMAL(10,2))", [$data['to']])))
+            ->indicateUsing(fn (array $data) => is_numeric($data['from'] ?? null) || is_numeric($data['to'] ?? null)
+                ? $label.': '.($data['from'] ?? '…').' - '.($data['to'] ?? '…')
+                : null);
     }
 
     public static function getPages(): array
