@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Town;
 use App\Services\Mart\MartClient;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class SyncTowns extends Command
 {
@@ -14,6 +15,7 @@ class SyncTowns extends Command
 
     public function handle(MartClient $mart): int
     {
+        Log::channel('mart')->info('towns: started');
         $rows = [];
 
         foreach ($mart->getPatiently('states')['data']['cities'] as $district) {
@@ -31,12 +33,16 @@ class SyncTowns extends Command
 
         if (! $rows) {
             $this->error('Mart returned no towns; nothing changed.');
+            Log::channel('mart')->error('towns: Mart returned none, nothing changed');
 
             return self::FAILURE;
         }
 
         Town::upsert($rows, ['id']);
-        Town::whereNotIn('id', array_column($rows, 'id'))->update(['available' => false]);
+        $gone = Town::whereNotIn('id', array_column($rows, 'id'))->where('available', true)->update(['available' => false]);
+        Log::channel('mart')->info('towns: finished', [
+            'read' => count($rows), 'deliverable' => Town::where('available', true)->count(), 'dropped' => $gone,
+        ]);
         $this->info('Synced '.count($rows).' towns.');
 
         return self::SUCCESS;

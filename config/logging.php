@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Everything the Mart syncs and order sends do. Its own file and level, so LOG_LEVEL cannot silence it.
+        'mart' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/mart.log'),
+            'level' => 'info',
+            'max_files' => 14,
+            'permission' => 0664, // the cron, queue and web users all write here
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

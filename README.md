@@ -50,6 +50,10 @@ php artisan migrate --force && php artisan optimize
 php artisan horizon:terminate   # the process manager restarts it on the new code
 ```
 
+## Logs
+
+Syncs, order sends and failed Mart calls are written to `storage/logs/mart-YYYY-MM-DD.log` (14 days kept). Follow it with `tail -f storage/logs/mart-*.log`; look for `ERROR` and `WARNING`.
+
 ## How an order moves
 
 Customer confirms → **awaiting review** → you approve → sent to Mart (retried safely until Mart answers). Badges on an order mean: *Unverified*, Mart could not be reached at checkout; *Mart total differs*, call the customer or cancel; *Check in Mart*, Mart already has that reference.

@@ -7,6 +7,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 /** The only code that calls Mart. See specs/001-reseller-storefront/contracts/mart-api.md. */
@@ -32,6 +33,9 @@ class MartClient
                 if (! $e->retryable() || $attempt >= 3 || $e->retryAfter > 120) {
                     throw $e;
                 }
+                Log::channel('mart')->info('mart: waiting before another try', [
+                    'path' => $path, 'seconds' => max($e->retryAfter, 5), 'attempt' => $attempt,
+                ]);
                 Sleep::for(max($e->retryAfter, 5))->seconds();
             }
         }
@@ -62,6 +66,8 @@ class MartClient
             /** @var Response $response */
             $response = $call($http);
         } catch (ConnectionException) {
+            Log::channel('mart')->warning('mart: no answer', ['endpoint' => $endpoint]);
+
             throw new MartException(MartException::UNKNOWN, 'connection_failed', 'Mart did not answer.');
         }
 
@@ -80,6 +86,13 @@ class MartClient
         if ($kind === MartException::RATE_LIMITED && ($retryAfter = (int) $response->header('Retry-After')) > 0) {
             Cache::put($block, now()->getTimestamp() + $retryAfter, $retryAfter);
         }
+
+        Log::channel('mart')->warning('mart: call failed', [
+            'endpoint' => $endpoint,
+            'status' => $response->status(),
+            'code' => $json['error']['code'] ?? null,
+            'retry_after' => $response->header('Retry-After') ?: null,
+        ]);
 
         throw new MartException(
             $kind,

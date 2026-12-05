@@ -10,6 +10,7 @@ use App\Services\Mart\MartException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class SyncOrders extends Command
 {
@@ -22,6 +23,7 @@ class SyncOrders extends Command
         $since = Setting::get('orders_synced_at');
         $page = 1;
         $done = [];
+        Log::channel('mart')->info('orders: started', ['since' => $since]);
 
         try {
             do {
@@ -32,6 +34,8 @@ class SyncOrders extends Command
                     'limit' => 100,
                     'page' => $page++,
                 ]));
+
+                Log::channel('mart')->info('orders: page read', ['page' => $page - 1, 'listed' => count($response['data']['orders'])]);
 
                 foreach ($response['data']['orders'] as $summary) {
                     $reference = $summary['partner_reference'];
@@ -55,10 +59,14 @@ class SyncOrders extends Command
             } while ($response['meta']['pagination']['has_next'] ?? false);
         } catch (MartException $e) {
             $this->error($e->errorCode);
+            Log::channel('mart')->error('orders: stopped, the next run resumes', [
+                'code' => $e->errorCode, 'error' => $e->getMessage(), 'read' => count($done),
+            ]);
 
             return self::FAILURE;
         }
 
+        Log::channel('mart')->info('orders: finished', ['read' => count($done)]);
         $this->info('Updated '.count($done).' orders.');
 
         return self::SUCCESS;
@@ -75,6 +83,7 @@ class SyncOrders extends Command
             }
 
             report($e);
+            Log::channel('mart')->warning('orders: Mart no longer has this order', ['reference' => $order->reference]);
 
             return;
         }
@@ -83,6 +92,13 @@ class SyncOrders extends Command
             $order->attention_reason = 'found_in_mart';
         }
 
+        $before = $order->getOriginal('status');
         $order->applyMart($detail);
+        Log::channel('mart')->info('orders: updated', [
+            'reference' => $order->reference,
+            'status' => $before?->value.' -> '.$order->status->value,
+            'mart_status' => $order->mart_status_name,
+            'attention' => $order->attention_reason,
+        ]);
     }
 }

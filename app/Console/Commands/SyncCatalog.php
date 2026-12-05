@@ -11,6 +11,8 @@ use App\Services\Pricing;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class SyncCatalog extends Command
@@ -29,15 +31,24 @@ class SyncCatalog extends Command
 
         if (! $lock->get()) {
             $this->info('Another catalogue sync is running.');
+            Log::channel('mart')->warning('catalog: skipped, another pass holds the lock', $this->options());
 
             return self::SUCCESS;
         }
+
+        $mode = $this->option('quick') ? 'quick' : ($this->option('changed') ? 'changed' : 'full');
+        $started = microtime(true);
+        Log::channel('mart')->info('catalog: started', ['mode' => $mode]);
 
         try {
             $count = $this->sync($mart, (bool) $this->option('quick'), (bool) $this->option('changed'));
         } catch (Throwable $e) {
             Setting::set('sync_last_error', ['at' => now()->toIso8601String(), 'message' => $e->getMessage()]);
             report($e);
+            // Cut short: a database error carries its whole query.
+            Log::channel('mart')->error('catalog: failed', [
+                'mode' => $mode, 'seconds' => round(microtime(true) - $started, 1), 'error' => Str::limit($e->getMessage(), 500),
+            ]);
             $this->error($e->getMessage());
 
             return self::FAILURE;
@@ -46,6 +57,14 @@ class SyncCatalog extends Command
         }
 
         Setting::set('sync_last_success', now()->toIso8601String());
+        Log::channel('mart')->info('catalog: finished', [
+            'mode' => $mode,
+            'read' => $count,
+            'seconds' => round(microtime(true) - $started, 1),
+            'peak_mb' => (int) round(memory_get_peak_usage(true) / 1048576),
+            'products' => Product::count(),
+            'shown_in_store' => Product::visible()->count(),
+        ]);
         $this->info("Synced $count products.");
 
         return self::SUCCESS;
@@ -70,6 +89,11 @@ class SyncCatalog extends Command
             $response = $mart->getPatiently('products', ['page' => $page++, 'limit' => 1000]
                 + ($quick ? [] : ['include' => 'description'])
                 + ($since ? ['updated_after' => $since] : []));
+            Log::channel('mart')->info('catalog: page read', [
+                'page' => $page - 1,
+                'of' => $response['meta']['pagination']['total_pages'] ?? null,
+                'rows' => count($response['data']['products']),
+            ]);
 
             // Rows come in no promised order: keep the newest.
             foreach ($response['data']['products'] as $p) {
@@ -121,9 +145,10 @@ class SyncCatalog extends Command
         // Only reached when every page succeeded. An empty answer, or a partial read, removes nothing.
         if ($count && ! $since) {
             // Every row read was stamped $now. A list of their ids would exceed MySQL's 65,535 placeholders.
-            Product::whereNull('removed_at')
+            $removed = Product::whereNull('removed_at')
                 ->where(fn ($q) => $q->whereNull('synced_at')->orWhere('synced_at', '!=', $now))
                 ->update(['removed_at' => $now]);
+            Log::channel('mart')->info('catalog: marked products Mart no longer lists', ['removed' => $removed]);
         }
 
         // A price override saved while pages were loading must win.
@@ -131,6 +156,7 @@ class SyncCatalog extends Command
 
         if (! $quick && $latest) {
             Setting::set('products_updated_cursor', $latest);
+            Log::channel('mart')->info('catalog: next changed pass starts from', ['updated_after' => $latest]);
         }
 
         return $count;
@@ -149,5 +175,6 @@ class SyncCatalog extends Command
             ];
         });
         $categories->chunk(500)->each(fn ($chunk) => Category::upsert($chunk->values()->all(), ['id']));
+        Log::channel('mart')->info('catalog: categories saved', ['categories' => $categories->count()]);
     }
 }

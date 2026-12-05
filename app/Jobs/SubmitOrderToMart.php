@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /** One send attempt. mart:resend-orders retries anything still "approved". */
 class SubmitOrderToMart implements ShouldBeUnique, ShouldQueue
@@ -59,6 +60,7 @@ class SubmitOrderToMart implements ShouldBeUnique, ShouldQueue
     private function send(MartClient $mart, Order $order): void
     {
         $order->increment('send_attempts');
+        Log::channel('mart')->info('send: started', ['reference' => $order->reference, 'attempt' => $order->send_attempts]);
 
         try {
             // The stored body is resent unchanged: Mart de-duplicates on partner_reference.
@@ -78,10 +80,14 @@ class SubmitOrderToMart implements ShouldBeUnique, ShouldQueue
             }
 
             $order->save();
+            Log::channel('mart')->warning($e->retryable() ? 'send: failed, will retry' : 'send: refused', [
+                'reference' => $order->reference, 'error' => $order->last_error, 'next_attempt_at' => $order->next_attempt_at?->toIso8601String(),
+            ]);
 
             return;
         }
 
         $order->applyMart($response['data']['order']);
+        Log::channel('mart')->info('send: accepted by Mart', ['reference' => $order->reference, 'attention' => $order->attention_reason]);
     }
 }
