@@ -28,7 +28,6 @@ class NewOrderReceived extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        // No customer name, phone or address: those stay behind the admin sign-in.
         return (new MailMessage)
             ->subject(__('admin.mail.subject', ['reference' => $this->order->reference]))
             ->view('mail.new-order', [

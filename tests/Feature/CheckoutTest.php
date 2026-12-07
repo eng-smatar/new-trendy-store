@@ -97,7 +97,7 @@ class CheckoutTest extends TestCase
         $this->get("/orders/{$order->reference}/done")->assertOk();
     }
 
-    public function test_every_admin_is_emailed_in_their_language_without_customer_details(): void
+    public function test_every_admin_is_emailed_in_their_language_with_the_order_details(): void
     {
         Notification::fake();
         self::fakeMart();
@@ -118,8 +118,9 @@ class CheckoutTest extends TestCase
             $this->assertSame(__('admin.mail.subject', ['reference' => $order->reference], $locale), $mail->subject);
             $this->assertStringContainsString("dir=\"$direction\"", $html);
             $this->assertStringContainsString("/admin/orders/{$order->id}", $html);
-            $this->assertStringNotContainsString($order->phone, $html);
-            $this->assertStringNotContainsString($order->first_name, $html);
+            foreach ([$order->phone, $order->first_name, $order->fullAddress(), $order->items->sole()->name] as $detail) {
+                $this->assertStringContainsString(e($detail), $html);
+            }
         }
     }
 

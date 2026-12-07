@@ -152,7 +152,7 @@ return [
     'mail' => [
         'subject' => 'طلب جديد :reference',
         'heading' => 'وصل طلب جديد وينتظر المراجعة',
-        'town' => 'المدينة',
+        'shipment' => 'الشحنة',
         'review' => 'مراجعة الطلب',
     ],
     'errors' => [

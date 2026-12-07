@@ -152,7 +152,7 @@ return [
     'mail' => [
         'subject' => 'New order :reference',
         'heading' => 'A new order is waiting for review',
-        'town' => 'Town',
+        'shipment' => 'Shipment',
         'review' => 'Review the order',
     ],
     'errors' => [
