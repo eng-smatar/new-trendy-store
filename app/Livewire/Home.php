@@ -65,6 +65,34 @@ class Home extends Component
     public function render()
     {
         $arrivals = Product::visible()->orderByDesc('id')->limit(12)->get();
+        $home = url('/');
+        $storeName = Setting::get('store_name');
+
+        $structuredData = [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'Organization',
+                '@id' => $home.'#organization',
+                'name' => $storeName,
+                'url' => $home,
+                'logo' => Setting::logoUrl(),
+                'sameAs' => collect((array) Setting::get('social_links'))->pluck('url')->filter()->values()->all(),
+            ],
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebSite',
+                '@id' => $home.'#website',
+                'name' => $storeName,
+                'url' => $home,
+                'inLanguage' => 'ar',
+                'publisher' => ['@id' => $home.'#organization'],
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => ['@type' => 'EntryPoint', 'urlTemplate' => url('/search').'?q={search_term_string}'],
+                    'query-input' => 'required name=search_term_string',
+                ],
+            ],
+        ];
 
         return view('livewire.home', [
             'announcement' => Setting::get('announcement'),
@@ -72,6 +100,9 @@ class Home extends Component
             'categories' => $this->categoryTiles($arrivals->modelKeys()),
             'featured' => Product::visible()->where('featured', true)->orderByDesc('id')->limit(8)->get(),
             'arrivals' => $arrivals,
+        ])->layoutData([
+            'canonical' => $home,
+            'structuredData' => $structuredData,
         ]);
     }
 }

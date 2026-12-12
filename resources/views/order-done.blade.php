@@ -1,5 +1,5 @@
 @use(App\Models\Setting)
-<x-layouts.store :title="__('store.order_received')">
+<x-layouts.store :title="__('store.order_received')" robots="noindex, nofollow">
     <div class="wrap grid gap-8 py-12 md:py-24 lg:grid-cols-2 lg:gap-16">
         <div>
             <h1 class="title-1">{{ __('store.order_received') }}</h1>

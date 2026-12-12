@@ -2,6 +2,7 @@
 
 return [
     'skip' => 'انتقل إلى المحتوى',
+    'home' => 'الرئيسية',
     'search' => 'بحث',
     'search_placeholder' => 'ابحث عن منتج',
     'cart' => 'السلة',
@@ -13,6 +14,10 @@ return [
     'in_stock' => 'متوفر',
     'product_reference' => 'رمز المنتج',
     'results_for' => 'نتائج البحث عن: :q',
+    'product_meta' => 'تسوق :name ضمن :category من :store — توصيل سريع 2 - 5 أيام والدفع عند الاستلام.',
+    'category_meta' => 'تسوق تشكيلة :category في :store — :count منتجاً مع توصيل سريع 2 - 5 أيام والدفع عند الاستلام.',
+    'all_products_meta' => 'تصفح :count منتجاً في :store — أزياء ولايف ستايل مختارة مع توصيل سريع 2 - 5 أيام والدفع عند الاستلام.',
+    'search_meta' => 'نتائج البحث عن :q في :store.',
     'all_products' => 'كل المنتجات',
     'filters' => 'التصفية والترتيب',
     'price_from' => 'السعر من',

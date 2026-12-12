@@ -30,6 +30,7 @@ class CartPage extends Component
             'lines' => $lines,
             'subtotal' => Cart::total($lines),
             'blocked' => $lines->contains('available', false),
-        ])->title(__('store.cart'));
+        ])->title(__('store.cart'))
+            ->layoutData(['robots' => 'noindex, nofollow']);
     }
 }

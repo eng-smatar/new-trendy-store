@@ -49,6 +49,7 @@ class TrackOrder extends Component
 
     public function render()
     {
-        return view('livewire.track-order')->title(__('store.track'));
+        return view('livewire.track-order')->title(__('store.track'))
+            ->layoutData(['robots' => 'noindex, nofollow']);
     }
 }

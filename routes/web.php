@@ -6,9 +6,79 @@ use App\Livewire\CheckoutPage;
 use App\Livewire\Home;
 use App\Livewire\ProductPage;
 use App\Livewire\TrackOrder;
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/robots.txt', fn () => response(
+    "User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ".url('/sitemap.xml')."\n",
+    200,
+    ['Content-Type' => 'text/plain; charset=UTF-8'],
+));
+
+Route::get('/sitemap.xml', function () {
+    return response()->stream(function () {
+        $xml = fn (?string $value) => htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $line = fn (string $loc, ?string $lastmod = null, ?string $image = null, string $changefreq = 'weekly', string $priority = '0.6') => implode('', array_filter([
+            "  <url>\n    <loc>{$xml($loc)}</loc>\n",
+            $lastmod ? "    <lastmod>{$xml($lastmod)}</lastmod>\n" : null,
+            $image ? "    <image:image>\n      <image:loc>{$xml($image)}</image:loc>\n    </image:image>\n" : null,
+            "    <changefreq>{$changefreq}</changefreq>\n    <priority>{$priority}</priority>\n  </url>\n",
+        ]));
+
+        echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        echo "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n";
+
+        echo $line(url('/'), null, null, 'daily', '1.0');
+        echo $line(url('/search'), null, null, 'daily', '0.9');
+
+        // An empty policy page only says "coming soon", so it stays out of the index.
+        foreach (['about', 'delivery', 'privacy', 'terms'] as $page) {
+            $html = str((string) Setting::get("page_$page"))->sanitizeHtml();
+            $text = trim(str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            if ($text !== '') {
+                echo $line(url('/pages/'.$page), null, null, 'monthly', '0.3');
+            }
+        }
+
+        // Only categories that actually hold visible products, including their ancestors.
+        $listed = Category::listed()->get(['id', 'name'])->keyBy('name');
+        $productCategories = Category::whereIn(
+            'id',
+            Product::visible()->whereNotNull('category_id')->distinct()->pluck('category_id'),
+        )->get(['id', 'name'])->flatMap(function (Category $category) use ($listed) {
+            $parts = explode(' > ', $category->name);
+            $ids = [];
+
+            foreach (array_keys($parts) as $i) {
+                $path = implode(' > ', array_slice($parts, 0, $i + 1));
+
+                if ($listed->has($path)) {
+                    $ids[] = $listed[$path]->id;
+                }
+            }
+
+            return $ids;
+        })->unique()->sort()->values();
+
+        foreach ($productCategories as $id) {
+            echo $line(url('/categories/'.$id), null, null, 'weekly', '0.7');
+        }
+
+        $absolute = fn (?string $url) => $url ? (preg_match('#^https?://#i', $url) ? $url : url($url)) : null;
+
+        Product::visible(soldOutToo: true)->select(['id', 'cover_image', 'updated_at'])->orderBy('id')
+            ->chunkById(1000, function ($products) use ($line, $absolute) {
+                foreach ($products as $product) {
+                    echo $line(url('/products/'.$product->id), $product->updated_at?->toAtomString(), $absolute($product->cover_image), 'weekly', '0.8');
+                }
+            });
+
+        echo "</urlset>\n";
+    }, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
 
 Route::livewire('/', Home::class);
 Route::livewire('/search', Catalog::class);

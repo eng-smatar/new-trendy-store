@@ -1,11 +1,27 @@
 @php
     use App\Models\Setting;
+    use Illuminate\Support\Facades\Storage;
+    use Illuminate\Support\Str;
+
     $storeName = Setting::get('store_name');
-    $upload = fn (?string $path) => $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
-    $description = Setting::get('seo_description') ?: Setting::get('footer_text');
-    $shareImage = $upload(Setting::get('seo_image')) ?? Setting::logoUrl();
-    $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) Setting::get('main_color')) ? Setting::get('main_color') : '#3f2878';
+    $upload = fn (?string $path) => $path ? Storage::disk('public')->url($path) : null;
+    // Search engines and chat apps need an absolute URL, never a bare path.
+    $absolute = fn (?string $url) => $url ? (preg_match('#^https?://#i', $url) ? $url : url($url)) : null;
+
     $pageTitle = isset($title) ? $title.' | '.$storeName : (Setting::get('seo_title') ?: $storeName.': '.__('store.title_line'));
+
+    // Collapse the admin's multi-line text to one clean sentence of at most 160 characters.
+    $plain = fn (?string $text) => trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', (string) $text)));
+    $metaDescription = Str::limit($plain($metaDescription ?? (Setting::get('seo_description') ?: Setting::get('footer_text'))), 160);
+
+    $shareImage = $absolute($image ?? $upload(Setting::get('seo_image')) ?? Setting::logoUrl());
+    $imageAlt = $imageAlt ?? $pageTitle;
+    $canonicalUrl = $canonical ?? url()->current();
+    $robots = $robots ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    $ogType = $type ?? 'website';
+    $structuredData = $structuredData ?? [];
+    $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) Setting::get('main_color')) ? Setting::get('main_color') : '#3f2878';
+    $favicon = $upload(Setting::get('icon')) ?? (file_exists(public_path('favicon.ico')) ? asset('favicon.ico') : Setting::logoUrl());
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -13,13 +29,47 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $pageTitle }}</title>
-    <meta name="description" content="{{ $description }}">
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $robots }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <link rel="alternate" hreflang="ar" href="{{ $canonicalUrl }}">
+
+    <meta property="og:site_name" content="{{ $storeName }}">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:type" content="{{ $ogType }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:title" content="{{ $pageTitle }}">
-    <meta property="og:description" content="{{ $description }}">
-    <meta property="og:type" content="website">
-    @if ($shareImage)<meta property="og:image" content="{{ $shareImage }}"><meta name="twitter:card" content="summary_large_image">@endif
+    <meta property="og:description" content="{{ $metaDescription }}">
+    @if ($shareImage)
+        <meta property="og:image" content="{{ $shareImage }}">
+        <meta property="og:image:alt" content="{{ $imageAlt }}">
+        @if (str_starts_with($shareImage, 'https://'))
+            <meta property="og:image:secure_url" content="{{ $shareImage }}">
+        @endif
+    @endif
+    @isset($price)
+        <meta property="product:price:amount" content="{{ $price }}">
+        <meta property="product:price:currency" content="ILS">
+    @endisset
+    @isset($availability)
+        <meta property="og:availability" content="{{ $availability }}">
+        <meta property="product:condition" content="new">
+    @endisset
+
+    <meta name="twitter:card" content="{{ $shareImage ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    @if ($shareImage)
+        <meta name="twitter:image" content="{{ $shareImage }}">
+        <meta name="twitter:image:alt" content="{{ $imageAlt }}">
+    @endif
+
     <meta name="theme-color" content="#ffffff">
-    <link rel="icon" href="{{ $upload(Setting::get('icon')) ?? 'data:,' }}">
+    <link rel="icon" href="{{ $favicon }}">
+    @if ($logo = Setting::logoUrl())<link rel="apple-touch-icon" href="{{ $logo }}">@endif
+    @foreach ($structuredData as $data)
+        <script type="application/ld+json">{!! json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @endforeach
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

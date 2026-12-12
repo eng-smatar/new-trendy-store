@@ -6,6 +6,7 @@ use App\Services\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -113,5 +114,23 @@ class Product extends Model
         $attributes = $this->combination($combinationId)['attributes'] ?? null;
 
         return $attributes ? collect($attributes)->map(fn ($a) => trim(($a['group'] ?? '').': '.($a['name'] ?? ''), ': '))->implode('، ') : null;
+    }
+
+    /** A short plain-text summary for search results and link previews. */
+    public function metaDescription(): string
+    {
+        $html = static::safeHtml($this->description_short ?: $this->description);
+        $text = html_entity_decode(preg_replace('/<[^>]*>/u', ' ', $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = trim(preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $text)));
+
+        if ($text === '') {
+            $text = __('store.product_meta', [
+                'name' => $this->name,
+                'category' => $this->category?->label() ?? __('store.all_products'),
+                'store' => Setting::get('store_name'),
+            ]);
+        }
+
+        return Str::limit($text, 160);
     }
 }

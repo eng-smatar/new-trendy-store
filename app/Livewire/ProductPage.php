@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Product;
+use App\Models\Setting;
 use App\Services\Cart;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -51,15 +52,75 @@ class ProductPage extends Component
     {
         $product = Product::visible(soldOutToo: true)->findOrFail($this->productId);
         $images = $product->combination($this->combinationId)['images'] ?? [];
+        $images = array_values(array_filter($images ?: ($product->images ?: [$product->cover_image])));
+        $stock = $product->stock($this->combinationId);
+
+        $url = url('/products/'.$product->id);
+        $description = $product->metaDescription();
+        $shareImage = $product->cover_image ?: ($images[0] ?? null);
+        $absolute = fn (?string $url) => $url ? (preg_match('#^https?://#i', $url) ? $url : url($url)) : null;
+
+        $productImages = collect($product->images ?: $images)
+            ->filter()->map($absolute)->unique()->take(8)->values()->all();
+
+        $breadcrumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => __('store.home'), 'item' => url('/')]];
+
+        if ($product->category) {
+            $breadcrumbs[] = [
+                '@type' => 'ListItem', 'position' => 2,
+                'name' => $product->category->label(), 'item' => url('/categories/'.$product->category->id),
+            ];
+        }
+
+        $breadcrumbs[] = [
+            '@type' => 'ListItem', 'position' => count($breadcrumbs) + 1,
+            'name' => $product->name, 'item' => $url,
+        ];
+
+        $structuredData = [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'Product',
+                'name' => $product->name,
+                'url' => $url,
+                'sku' => $product->reference ?: (string) $product->id,
+                'description' => $description,
+                'image' => $productImages,
+                'brand' => ['@type' => 'Brand', 'name' => $product->brand_name ?: Setting::get('store_name')],
+                'offers' => [
+                    '@type' => 'Offer',
+                    'url' => $url,
+                    'priceCurrency' => 'ILS',
+                    'price' => number_format((float) $product->selling_price, 2, '.', ''),
+                    'availability' => $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                    'itemCondition' => 'https://schema.org/NewCondition',
+                    'seller' => ['@type' => 'Organization', 'name' => Setting::get('store_name')],
+                ],
+            ],
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => $breadcrumbs,
+            ],
+        ];
 
         return view('livewire.product-page', [
             'product' => $product,
-            'images' => array_values(array_filter($images ?: ($product->images ?: [$product->cover_image]))),
-            'stock' => $product->stock($this->combinationId),
+            'images' => $images,
+            'stock' => $stock,
             'related' => $product->category_id
                 ? Product::visible()->where('category_id', $product->category_id)->where('id', '!=', $product->id)
                     ->orderByDesc('id')->limit(4)->get()
                 : collect(),
-        ])->title($product->name);
+        ])->title($product->name)->layoutData([
+            'metaDescription' => $description,
+            'image' => $shareImage,
+            'imageAlt' => $product->name,
+            'type' => 'product',
+            'canonical' => $url,
+            'price' => number_format((float) $product->selling_price, 2, '.', ''),
+            'availability' => $stock > 0 ? 'instock' : 'out of stock',
+            'structuredData' => $structuredData,
+        ]);
     }
 }

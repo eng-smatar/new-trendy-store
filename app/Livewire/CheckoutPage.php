@@ -201,6 +201,7 @@ class CheckoutPage extends Component
             'towns' => $this->district_id !== ''
                 ? Town::where('available', true)->where('district_id', $this->district_id)->orderBy('name')->get(['id', 'name'])
                 : collect(),
-        ])->title(__('store.checkout'));
+        ])->title(__('store.checkout'))
+            ->layoutData(['robots' => 'noindex, nofollow']);
     }
 }
