@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Services\Pricing;
+use App\Support\ImageUrl;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -56,6 +58,14 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** Always a crawlable CDN URL, even for rows synced before the CDN switch. */
+    protected function coverImage(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => ImageUrl::absolute($value),
+        );
     }
 
     /** Could be ordered from Mart and the owner has not hidden it. */

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Support\ImageUrl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
@@ -75,7 +76,7 @@ class Home extends Component
                 '@id' => $home.'#organization',
                 'name' => $storeName,
                 'url' => $home,
-                'logo' => Setting::logoUrl(),
+                'logo' => ImageUrl::absolute(Setting::logoUrl()),
                 'sameAs' => collect((array) Setting::get('social_links'))->pluck('url')->filter()->values()->all(),
             ],
             [

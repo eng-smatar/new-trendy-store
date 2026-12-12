@@ -51,6 +51,22 @@ class SeoTest extends TestCase
             ->assertSee('<meta property="og:image" content="https://cdn.mart.ps/second.jpg">', false);
     }
 
+    public function test_product_sharing_image_is_cdn_hosted_and_percent_encoded(): void
+    {
+        Product::factory()->create([
+            'id' => 101,
+            'cover_image' => 'https://sandbox.mart.ps/1-thickbox_default/عطر.jpg',
+            'images' => [],
+        ]);
+
+        $encoded = 'https://cdn.mart.ps/1-thickbox_default/%D8%B9%D8%B7%D8%B1.jpg';
+
+        $this->get('/products/101')->assertOk()
+            ->assertSee('<meta property="og:image" content="'.$encoded.'">', false)
+            ->assertSee('"image":["'.$encoded.'"]', false)
+            ->assertDontSee('sandbox.mart.ps');
+    }
+
     public function test_product_description_is_plain_text_and_leaves_out_scripts(): void
     {
         Product::factory()->create([

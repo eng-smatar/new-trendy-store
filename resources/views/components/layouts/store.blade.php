@@ -1,12 +1,13 @@
 @php
     use App\Models\Setting;
+    use App\Support\ImageUrl;
     use Illuminate\Support\Facades\Storage;
     use Illuminate\Support\Str;
 
     $storeName = Setting::get('store_name');
     $upload = fn (?string $path) => $path ? Storage::disk('public')->url($path) : null;
     // Search engines and chat apps need an absolute URL, never a bare path.
-    $absolute = fn (?string $url) => $url ? (preg_match('#^https?://#i', $url) ? $url : url($url)) : null;
+    $absolute = fn (?string $url) => ImageUrl::absolute($url);
 
     $pageTitle = isset($title) ? $title.' | '.$storeName : (Setting::get('seo_title') ?: $storeName.': '.__('store.title_line'));
 
@@ -21,7 +22,7 @@
     $ogType = $type ?? 'website';
     $structuredData = $structuredData ?? [];
     $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) Setting::get('main_color')) ? Setting::get('main_color') : '#3f2878';
-    $favicon = $upload(Setting::get('icon')) ?? (file_exists(public_path('favicon.ico')) ? asset('favicon.ico') : Setting::logoUrl());
+    $favicon = ImageUrl::absolute($upload(Setting::get('icon')) ?? (file_exists(public_path('favicon.ico')) ? asset('favicon.ico') : Setting::logoUrl()));
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">

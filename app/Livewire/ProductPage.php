@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\Cart;
+use App\Support\ImageUrl;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -53,12 +54,13 @@ class ProductPage extends Component
         $product = Product::visible(soldOutToo: true)->findOrFail($this->productId);
         $images = $product->combination($this->combinationId)['images'] ?? [];
         $images = array_values(array_filter($images ?: ($product->images ?: [$product->cover_image])));
+        $images = array_map(fn (?string $image) => ImageUrl::absolute($image), $images);
         $stock = $product->stock($this->combinationId);
 
         $url = url('/products/'.$product->id);
         $description = $product->metaDescription();
-        $shareImage = $product->cover_image ?: ($images[0] ?? null);
-        $absolute = fn (?string $url) => $url ? (preg_match('#^https?://#i', $url) ? $url : url($url)) : null;
+        $shareImage = ImageUrl::absolute($product->cover_image ?: ($images[0] ?? null));
+        $absolute = fn (?string $url) => ImageUrl::absolute($url);
 
         $productImages = collect($product->images ?: $images)
             ->filter()->map($absolute)->unique()->take(8)->values()->all();
