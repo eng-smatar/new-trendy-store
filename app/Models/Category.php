@@ -15,6 +15,20 @@ class Category extends Model
 
     protected $guarded = [];
 
+    /** A category the admin made, optionally inside another. Its id is far from Mart's, so a sync never touches it. */
+    public static function createOwn(string $name, ?int $parentId = null): static
+    {
+        $parent = $parentId ? static::find($parentId) : null;
+        $path = $parent ? $parent->name.' > '.$name : $name;
+
+        return static::firstOrCreate(['name' => $path], [
+            // shortcut: Mart ids stay far below this floor; if Mart ever reaches it, move own categories.
+            'id' => max((int) static::where('is_own', true)->max('id'), 999_999_999_999) + 1,
+            'parent_path' => $parent?->name,
+            'is_own' => true,
+        ]);
+    }
+
     /** The admin's Arabic name, else the built-in one, else Mart's English. */
     public function label(): string
     {

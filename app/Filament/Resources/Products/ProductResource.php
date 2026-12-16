@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Products\Pages\ImportProducts;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Category;
 use App\Models\Product;
@@ -195,6 +196,7 @@ class ProductResource extends Resource
         return [
             'index' => ListProducts::route('/'),
             'create' => CreateProduct::route('/create'),
+            'import' => ImportProducts::route('/import'),
             'edit' => EditProduct::route('/{record}/edit'),
         ];
     }

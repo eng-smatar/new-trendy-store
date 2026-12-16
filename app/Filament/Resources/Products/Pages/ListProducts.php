@@ -17,6 +17,7 @@ class ListProducts extends ListRecords
     {
         return [
             CreateAction::make(),
+            Action::make('import')->label(__('admin.import.action'))->icon('heroicon-o-arrow-up-tray')->color('gray')->url(ProductResource::getUrl('import')),
             Action::make('refresh')->label(__('admin.refresh_now'))->icon('heroicon-o-arrow-path')
                 ->action(function () {
                     Artisan::queue('mart:sync-towns');
