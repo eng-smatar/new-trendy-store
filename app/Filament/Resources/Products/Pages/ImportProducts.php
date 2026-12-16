@@ -17,6 +17,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Wizard;
@@ -145,8 +146,8 @@ class ImportProducts extends Page
             ->label($v['value'].' ('.$v['count'].')')->maxLength(255)->datalist($datalist))->all();
 
         return [
-            ...($this->brandValues ? [Grid::make(3)->schema($field('brands', $this->brandValues, $brands))->heading(__('admin.import.brands'))] : []),
-            ...($this->optionValues ? [Grid::make(3)->schema($field('options', $this->optionValues, null))->heading(__('admin.import.options'))] : []),
+            ...($this->brandValues ? [Section::make(__('admin.import.brands'))->columns(3)->schema($field('brands', $this->brandValues, $brands))] : []),
+            ...($this->optionValues ? [Section::make(__('admin.import.options'))->columns(3)->schema($field('options', $this->optionValues, null))] : []),
         ];
     }
 

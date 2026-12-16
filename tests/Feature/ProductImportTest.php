@@ -171,7 +171,7 @@ class ProductImportTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $this->kitchen();
-        $file = $this->sheet([['مطحنة', 'المطبخ', 'W1', 3, 30, 45], ['خلاط', 'أجهزة', 'W2', 2, 50, 80]], ['Product Name', 'Category', 'SKU', 'Qty', 'Cost', 'Price']);
+        $file = $this->sheet([['مطحنة', 'المطبخ', 'W1', 3, 30, 45, 'Chaina', 'أسود'], ['خلاط', 'أجهزة', 'W2', 2, 50, 80, 'China', 'أسود ']], ['Product Name', 'Category', 'SKU', 'Qty', 'Cost', 'Price', 'Brand', 'Color']);
         $upload = UploadedFile::fake()->createWithContent('products.xlsx', file_get_contents($file));
 
         Livewire::test(ImportProducts::class)
@@ -181,10 +181,14 @@ class ProductImportTest extends TestCase
             ->assertSet('data.categories.0.choice', 5) // المطبخ is found, أجهزة is not
             ->assertSet('data.categories.1.choice', '__new')
             ->goToNextWizardStep()
+            ->assertSet('data.brands.0', 'Chaina') // the values step: brands and colours can be unified
+            ->fillForm(['brands' => ['China', 'China'], 'options' => ['أسود']])
+            ->goToNextWizardStep()
             ->assertSet('review.created', 2)->assertSet('review.categories', 1)
             ->call('import');
 
         $this->assertSame(['W1', 'W2'], Product::orderBy('reference')->pluck('reference')->all());
         $this->assertSame('أجهزة', Product::where('reference', 'W2')->first()->category->label());
+        $this->assertSame(['China', 'China'], Product::orderBy('reference')->pluck('brand_name')->all());
     }
 }
