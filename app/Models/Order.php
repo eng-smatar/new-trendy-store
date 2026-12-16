@@ -21,6 +21,7 @@ class Order extends Model
             'expected_net' => 'decimal:2',
             'net_earning' => 'decimal:2',
             'free_shipping' => 'boolean',
+            'is_own' => 'boolean',
             'quote_verified' => 'boolean',
             'request_body' => 'array',
             'next_attempt_at' => 'datetime',

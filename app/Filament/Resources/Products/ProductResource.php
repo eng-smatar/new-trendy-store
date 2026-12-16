@@ -3,13 +3,27 @@
 namespace App\Filament\Resources\Products;
 
 use App\Filament\Pages\ManageSettings;
+use App\Filament\Resources\Products\Pages\CreateProduct;
+use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\ArabicText;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -18,6 +32,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ProductResource extends Resource
 {
@@ -35,9 +50,48 @@ class ProductResource extends Resource
         return __('admin.products');
     }
 
-    public static function canCreate(): bool
+    /** Only the admin's own products are edited here: Mart's come from the sync. */
+    public static function canEdit(Model $record): bool
     {
-        return false;
+        return $record->is_own;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->is_own;
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()->columns(2)->columnSpanFull()->schema([
+                TextInput::make('name')->label(__('admin.name'))->required()->maxLength(500)->columnSpanFull(),
+                TextInput::make('reference')->label(__('admin.product_reference'))->maxLength(255),
+                TextInput::make('brand_name')->label(__('admin.filters.brand'))->maxLength(255),
+                // A product without a category never shows: listing filters work on categories.
+                Select::make('category_id')->label(__('admin.filters.category'))->required()->searchable()
+                    ->options(fn () => ManageSettings::categoryOptions())->columnSpanFull(),
+                TextInput::make('cost_price')->label(__('admin.unit_cost'))->numeric()->required()->minValue(0)->maxValue(1000000),
+                TextInput::make('public_price')->label(__('admin.selling_price'))->numeric()->required()->gte('cost_price')->maxValue(1000000),
+                Textarea::make('description_short')->label(__('admin.description_short'))->maxLength(1000)->columnSpanFull(),
+                RichEditor::make('description')->label(__('admin.description'))->columnSpanFull(),
+                FileUpload::make('images')->label(__('admin.images'))->multiple()->reorderable()->maxFiles(8)->image()
+                    ->disk('public')->directory('own-products')->visibility('public')
+                    // Raster only: SVG can carry script.
+                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(2048)->columnSpanFull(),
+                // Options such as colour or size. Without any, one stock figure covers the product.
+                Repeater::make('combinations')->label(__('admin.options'))->columns(3)->columnSpanFull()->defaultItems(0)->live()->schema([
+                    Hidden::make('id'),
+                    TextInput::make('attributes.0.group')->label(__('admin.option_group'))->required()->maxLength(100),
+                    TextInput::make('attributes.0.name')->label(__('admin.option_value'))->required()->maxLength(100),
+                    TextInput::make('available_quantity')->label(__('admin.stock'))->numeric()->integer()->required()->minValue(0)->maxValue(100000),
+                ]),
+                TextInput::make('total_quantity')->label(__('admin.stock'))->numeric()->integer()->required()->default(0)->minValue(0)->maxValue(100000)
+                    ->hidden(fn (Get $get) => filled($get('combinations'))),
+                Toggle::make('hidden')->label(__('admin.hidden')),
+                Toggle::make('featured')->label(__('admin.featured')),
+            ]),
+        ]);
     }
 
     public static function table(Table $table): Table
@@ -47,6 +101,7 @@ class ProductResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('removed_at'))
             ->columns([
                 ImageColumn::make('cover_image')->label(''),
+                TextColumn::make('is_own')->label('')->badge()->color('info')->state(fn (Product $record) => $record->is_own ? __('admin.own_product') : null),
                 TextColumn::make('name')->label(__('admin.name'))->wrap()->searchable(query: function (Builder $query, string $search) {
                     $query->where('search_text', 'like', '%'.addcslashes(ArabicText::normalize($search), '%_\\').'%');
                 }),
@@ -96,10 +151,13 @@ class ProductResource extends Resource
                 self::rangeFilter('profit', __('admin.profit'), 'ROUND(selling_price - cost_price, 2)'),
                 TernaryFilter::make('featured')->label(__('admin.featured')),
                 TernaryFilter::make('hidden')->label(__('admin.hidden')),
+                TernaryFilter::make('is_own')->label(__('admin.own_product')),
                 TernaryFilter::make('mart_active')->label(__('admin.mart_active')),
             ])
             ->filtersFormColumns(2)
             ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
                 Action::make('price')->label(__('admin.set_price'))->icon('heroicon-o-pencil')
                     ->schema(fn (Product $record) => [
                         TextInput::make('price_override')->label(__('admin.price_override'))
@@ -134,6 +192,10 @@ class ProductResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ListProducts::route('/')];
+        return [
+            'index' => ListProducts::route('/'),
+            'create' => CreateProduct::route('/create'),
+            'edit' => EditProduct::route('/{record}/edit'),
+        ];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\ArabicText;
+use App\Services\CheckoutException;
 use App\Services\Pricing;
 use App\Support\ImageUrl;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +30,7 @@ class Product extends Model
             'price_override' => 'decimal:2',
             'selling_price' => 'decimal:2',
             'mart_active' => 'boolean',
+            'is_own' => 'boolean',
             'hidden' => 'boolean',
             'featured' => 'boolean',
             'removed_at' => 'datetime',
@@ -37,13 +40,74 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $product) {
+            // shortcut: Mart ids stay far below this floor; if Mart ever reaches it, move own products.
+            $product->id ??= max((int) static::where('is_own', true)->max('id'), 999_999_999_999) + 1;
+        });
+
         static::saving(function (self $product) {
+            if ($product->is_own) {
+                $product->prepareOwn();
+            }
+
             $product->selling_price = Pricing::selling(
                 (float) $product->cost_price,
                 $product->public_price === null ? null : (float) $product->public_price,
                 $product->price_override === null ? null : (float) $product->price_override,
             );
         });
+    }
+
+    /** What a Mart sync would have filled in, for a product the admin typed in. */
+    private function prepareOwn(): void
+    {
+        $next = (int) max([0, ...array_column($this->combinations ?? [], 'id')]);
+        $combinations = [];
+
+        foreach ($this->combinations ?? [] as $c) {
+            $combinations[] = [
+                'id' => (int) ($c['id'] ?? ++$next),
+                'available_quantity' => max(0, (int) ($c['available_quantity'] ?? 0)),
+                'attributes' => $c['attributes'] ?? [],
+            ];
+        }
+
+        $this->combinations = $combinations;
+        $this->mart_active = true;
+        $this->cover_image = ($this->images ?? [])[0] ?? null;
+
+        if ($combinations) {
+            $this->total_quantity = array_sum(array_column($combinations, 'available_quantity'));
+        }
+
+        $this->search_text = ArabicText::normalize(implode(' ', [
+            $this->name, $this->reference, $this->brand_name, $this->category?->label(),
+        ]));
+    }
+
+    /**
+     * Take units of an own product out of stock. Call inside a transaction.
+     *
+     * @throws CheckoutException when there is not enough left
+     */
+    public static function takeStock(int $id, ?int $combinationId, int $quantity): void
+    {
+        $product = static::lockForUpdate()->findOrFail($id);
+
+        if ($product->stock($combinationId) < $quantity) {
+            throw new CheckoutException(__('store.not_enough_stock'));
+        }
+
+        if ($product->combinations) {
+            $product->combinations = array_map(
+                fn (array $c) => $c['id'] === $combinationId ? [...$c, 'available_quantity' => $c['available_quantity'] - $quantity] : $c,
+                $product->combinations,
+            );
+        } else {
+            $product->total_quantity -= $quantity;
+        }
+
+        $product->save();
     }
 
     /**

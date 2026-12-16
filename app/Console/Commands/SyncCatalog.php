@@ -145,7 +145,7 @@ class SyncCatalog extends Command
         // Only reached when every page succeeded. An empty answer, or a partial read, removes nothing.
         if ($count && ! $since) {
             // Every row read was stamped $now. A list of their ids would exceed MySQL's 65,535 placeholders.
-            $removed = Product::whereNull('removed_at')
+            $removed = Product::whereNull('removed_at')->where('is_own', false)
                 ->where(fn ($q) => $q->whereNull('synced_at')->orWhere('synced_at', '!=', $now))
                 ->update(['removed_at' => $now]);
             Log::channel('mart')->info('catalog: marked products Mart no longer lists', ['removed' => $removed]);

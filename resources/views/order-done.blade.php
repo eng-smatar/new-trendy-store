@@ -10,8 +10,10 @@
             </div>
         </div>
         <dl class="self-start border-t border-line">
-            <div class="flex justify-between gap-4 border-b border-line py-4"><dt>{{ __('store.reference') }}</dt><dd><bdi dir="ltr" class="title-3">{{ $order->reference }}</bdi></dd></div>
-            <div class="flex justify-between gap-4 border-b border-line py-4"><dt>{{ __('store.total') }}</dt><dd><x-price :amount="$order->customer_total" class="title-3" /></dd></div>
+            @foreach ($orders as $order)
+                <div class="flex justify-between gap-4 border-b border-line py-4"><dt>{{ __('store.reference') }}</dt><dd><bdi dir="ltr" class="title-3">{{ $order->reference }}</bdi></dd></div>
+                <div class="flex justify-between gap-4 border-b border-line py-4"><dt>{{ __('store.total') }}</dt><dd><x-price :amount="$order->customer_total" class="title-3" /></dd></div>
+            @endforeach
             <div class="flex justify-between gap-4 border-b border-line py-4"><dt>{{ __('store.delivery') }}</dt><dd>{{ Setting::get('delivery_estimate') }}</dd></div>
         </dl>
     </div>

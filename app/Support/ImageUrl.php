@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ImageUrl
@@ -21,6 +22,8 @@ class ImageUrl
 
         if (Str::startsWith($url, 'https://sandbox.mart.ps/')) {
             $url = 'https://cdn.mart.ps/'.Str::after($url, 'https://sandbox.mart.ps/');
+        } elseif (Str::startsWith($url, 'own-products/')) {
+            $url = Storage::disk('public')->url($url);
         } elseif (! preg_match('#^https?://#i', $url)) {
             $url = url($url);
         }

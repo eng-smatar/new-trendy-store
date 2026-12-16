@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Town;
 use App\Models\User;
@@ -13,7 +14,6 @@ use App\Services\ArabicText;
 use App\Services\Cart;
 use App\Services\Checkout;
 use App\Services\CheckoutException;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -121,48 +121,84 @@ class CheckoutPage extends Component
             }
 
             $town = Town::findOrFail($data['town_id']);
-            $order = $this->draft($lines, $town);
-            $order->fill(collect($data)->except(['district_id', 'town_id'])->map(fn ($v) => $v === '' ? null : $v)->all());
+            $details = collect($data)->except(['district_id', 'town_id'])->map(fn ($v) => $v === '' ? null : $v)->all();
+            $orders = $this->drafts($lines, $town)->each->fill($details);
 
             try {
-                $figures = $checkout->quote($order, $town);
+                $figures = $orders->map(fn (Order $order) => $checkout->quoteAny($order, $town));
             } catch (CheckoutException $e) {
                 $this->confirmed = null;
 
                 return $this->notice = $e->getMessage();
             }
 
-            if (abs($figures['customer_total'] - (float) $this->shownTotal) >= 0.01) {
-                // Public properties reach the browser: never send our margin (expected_net).
-                $this->confirmed = Arr::only($figures, ['products_total', 'shipping_fee', 'free_shipping', 'customer_total']);
+            $combined = self::combine($figures);
+
+            if (abs($combined['customer_total'] - (float) $this->shownTotal) >= 0.01) {
+                // Public properties reach the browser: combine() leaves out our margin (expected_net).
+                $this->confirmed = $combined;
 
                 return $this->notice = __('store.totals_changed');
             }
 
-            DB::transaction(function () use ($order, $figures) {
-                $order->fill($figures)->save();
-                $order->items()->saveMany($order->items);
-            });
+            try {
+                DB::transaction(function () use ($orders, $figures) {
+                    foreach ($orders as $i => $order) {
+                        $order->fill($figures[$i])->save();
+                        $order->items()->saveMany($order->items);
 
-            // The order is saved: a queue that is down must not turn it into an error for the customer.
-            rescue(fn () => Notification::send(User::all(), new NewOrderReceived($order)));
+                        foreach ($order->is_own ? $order->items : [] as $item) {
+                            Product::takeStock($item->product_id, $item->combination_id, $item->quantity);
+                        }
+                    }
+                });
+            } catch (CheckoutException $e) {
+                return $this->notice = $e->getMessage();
+            }
+
+            // The orders are saved: a queue that is down must not turn them into an error for the customer.
+            $orders->each(fn (Order $order) => rescue(fn () => Notification::send(User::all(), new NewOrderReceived($order))));
 
             RateLimiter::hit($phoneKey, 3600);
             RateLimiter::hit($ipKey, 3600);
             $cart->clear();
-            session()->push('placed_orders', $order->reference);
 
-            return $this->redirect(url("/orders/{$order->reference}/done"));
+            foreach ($orders as $order) {
+                session()->push('placed_orders', $order->reference);
+            }
+
+            return $this->redirect(url("/orders/{$orders[0]->reference}/done").'?'.http_build_query(['with' => $orders->skip(1)->pluck('reference')->all()]));
         } finally {
             $lock->release();
         }
     }
 
-    /** An unsaved order built from the cart at current prices. */
-    private function draft($lines, Town $town): Order
+    /** One unsaved order for Mart's products and one for the admin's own: Mart can only deliver its own. */
+    private function drafts($lines, Town $town)
+    {
+        return $lines->groupBy(fn (array $l) => (int) $l['product']->is_own)->sortKeys()
+            ->map(fn ($group, $own) => $this->draft($group, $town, (bool) $own))->values();
+    }
+
+    /** One set of figures for what the customer sees: delivery is charged per order. */
+    private static function combine($figures): array
+    {
+        $charged = $figures->reject(fn (array $f) => $f['free_shipping']);
+
+        return [
+            'products_total' => round($figures->sum('products_total'), 2),
+            'shipping_fee' => round($charged->sum('shipping_fee'), 2),
+            'free_shipping' => $charged->isEmpty(),
+            'customer_total' => round($figures->sum('customer_total'), 2),
+        ];
+    }
+
+    /** An unsaved order built from some cart lines at current prices. */
+    private function draft($lines, Town $town, bool $own): Order
     {
         $order = new Order([
             'reference' => Order::newReference(),
+            'is_own' => $own,
             'status' => OrderStatus::PendingReview,
             'town_id' => $town->id,
             'town_name' => $town->name,
@@ -187,8 +223,11 @@ class CheckoutPage extends Component
 
         $figures = $this->confirmed;
 
-        if (! $figures && $town && $lines->isNotEmpty()) {
-            $figures = $checkout->localFigures($this->draft($lines, $town), $town, $checkout->freeShippingAllowed());
+        $orders = $town && $lines->isNotEmpty() ? $this->drafts($lines, $town) : collect();
+
+        if (! $figures && $orders->isNotEmpty()) {
+            $local = $orders->map(fn (Order $order) => $checkout->localFigures($order, $town, $checkout->freeShippingAllowed()));
+            $figures = $local->contains(null) ? null : self::combine($local);
         }
 
         $this->shownTotal = $figures['customer_total'] ?? null;
@@ -197,6 +236,7 @@ class CheckoutPage extends Component
             'lines' => $lines,
             'subtotal' => Cart::total($lines),
             'figures' => $figures,
+            'split' => $orders->count() > 1,
             'districts' => Town::where('available', true)->orderBy('district_id')->get(['district_id', 'district_name'])->unique('district_id'),
             'towns' => $this->district_id !== ''
                 ? Town::where('available', true)->where('district_id', $this->district_id)->orderBy('name')->get(['id', 'name'])

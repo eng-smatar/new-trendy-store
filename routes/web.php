@@ -92,7 +92,9 @@ Route::get('/pages/{page}', fn (string $page) => view('page', ['page' => $page, 
     ->whereIn('page', ['about', 'delivery', 'privacy', 'terms']);
 
 Route::get('/orders/{reference}/done', function (string $reference) {
-    abort_unless(in_array($reference, session('placed_orders', []), true), 404);
+    // An order placed with products from two sources comes back as several; the others ride along.
+    $references = array_values(array_unique([$reference, ...array_map('strval', (array) request('with'))]));
+    abort_unless(! array_diff($references, session('placed_orders', [])), 404);
 
-    return view('order-done', ['order' => Order::where('reference', $reference)->firstOrFail()]);
+    return view('order-done', ['orders' => Order::whereIn('reference', $references)->orderBy('id')->get()]);
 });

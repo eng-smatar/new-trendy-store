@@ -16,7 +16,7 @@ class Checkout
     public function __construct(private MartClient $mart) {}
 
     /** Figures from local data only. Null when the town cannot be priced. */
-    public function localFigures(Order $order, Town $town, bool $freeAllowed): ?array
+    public function localFigures(Order $order, Town $town, bool $freeAllowed, ?bool $forceFree = null): ?array
     {
         $productsTotal = round($order->items->sum(fn ($i) => $i->unit_price * $i->quantity), 2);
         $margin = round($order->items->sum(fn ($i) => ($i->unit_price - $i->unit_cost) * $i->quantity), 2);
@@ -27,7 +27,8 @@ class Checkout
         }
 
         $threshold = Setting::get('free_from')[$town->zone()] ?? null;
-        $free = $freeAllowed && $threshold !== null && $productsTotal >= (float) $threshold && $margin >= $fee;
+        // An admin's choice (forceFree) still needs the account to allow it and the margin to cover the fee, as Mart checks.
+        $free = $freeAllowed && $margin >= $fee && ($forceFree ?? ($threshold !== null && $productsTotal >= (float) $threshold));
 
         return [
             'products_total' => $productsTotal,
@@ -47,7 +48,13 @@ class Checkout
     /** Current cost, status and stock for a few products. False when Mart could not be read. */
     public function refreshProducts(array $ids): bool
     {
-        $ids = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 100); // Mart's limit
+        // Own products are not Mart's: asking Mart about them would mark them removed.
+        $ids = Product::whereIn('id', array_map('intval', $ids))->where('is_own', false)->pluck('id')->all();
+        $ids = array_slice(array_values(array_unique($ids)), 0, 100); // Mart's limit
+
+        if (! $ids) {
+            return true;
+        }
 
         try {
             $fresh = collect($this->mart->get('products', ['product_ids' => implode(',', $ids), 'limit' => 100], 15)['data']['products'])->keyBy('product_id');
@@ -136,6 +143,17 @@ class Checkout
             'expected_net' => (float) ($quote['reward']['net'] ?? 0),
             'quote_verified' => true,
         ];
+    }
+
+    /** Figures to place an order with: Mart's for its products, ours for the admin's own. */
+    public function quoteAny(Order $order, Town $town): array
+    {
+        if (! $order->is_own) {
+            return $this->quote($order, $town);
+        }
+
+        return ['quote_verified' => true] + ($this->localFigures($order, $town, $this->freeShippingAllowed())
+            ?? throw new CheckoutException(__('store.town_unavailable')));
     }
 
     /**

@@ -68,7 +68,7 @@ class ViewOrder extends ViewRecord
             Action::make('note')->label(__('admin.note'))->color('gray')
                 ->schema(fn (Order $record) => [
                     Textarea::make('note')->label(__('admin.note'))->required()->maxLength(1000),
-                    Toggle::make('send')->label(__('admin.send_to_mart'))->visible($record->status === OrderStatus::Submitted),
+                    Toggle::make('send')->label(__('admin.send_to_mart'))->visible($record->status === OrderStatus::Submitted && ! $record->is_own),
                 ])
                 ->fillForm(fn (Order $record) => ['note' => $record->admin_note])
                 ->action(fn (Order $record, array $data, Action $action) => $this->attempt(

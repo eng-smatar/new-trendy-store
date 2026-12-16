@@ -55,6 +55,7 @@ class OrderResource extends Resource
     {
         return [
             'unverified' => fn (Order $r) => $r->quote_verified ? null : __('admin.unverified'),
+            'own' => fn (Order $r) => $r->is_own ? __('admin.own_order') : null,
             'attention' => fn (Order $r) => in_array($r->attention_reason, Order::ATTENTION, true) ? __('admin.attention.'.$r->attention_reason) : null,
         ];
     }
@@ -73,6 +74,7 @@ class OrderResource extends Resource
                 TextColumn::make('status')->label(__('admin.status'))->badge()
                     ->formatStateUsing(fn (OrderStatus $state) => $state->label())->color(fn (OrderStatus $state) => $state->color()),
                 TextColumn::make('unverified')->label('')->badge()->color('warning')->state($badges['unverified']),
+                TextColumn::make('own')->label('')->badge()->color('info')->state($badges['own']),
                 TextColumn::make('attention')->label('')->badge()->color('danger')->state($badges['attention']),
                 TextColumn::make('customer_total')->label(__('admin.total'))->money('ILS'),
                 TextColumn::make('expected_net')->label(__('admin.expected_net'))->money('ILS'),
@@ -97,6 +99,7 @@ class OrderResource extends Resource
                 TextEntry::make('status')->label(__('admin.status'))->badge()
                     ->formatStateUsing(fn (OrderStatus $state) => $state->label())->color(fn (OrderStatus $state) => $state->color()),
                 $text('created_at')->dateTime('Y-m-d H:i'),
+                $text('own', '')->badge()->color('info')->state($badges['own'])->hidden(fn (Order $r) => ! $r->is_own),
                 $text('unverified', '')->badge()->color('warning')->state($badges['unverified'])->hidden(fn (Order $r) => $r->quote_verified),
                 $text('attention', '')->badge()->color('danger')->state($badges['attention'])->hidden(fn (Order $r) => ! in_array($r->attention_reason, Order::ATTENTION, true)),
                 $text('last_error')->columnSpanFull()->hidden(fn (Order $r) => ! $r->last_error),

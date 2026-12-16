@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Resources\Products\ProductResource;
 use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Artisan;
@@ -15,6 +16,7 @@ class ListProducts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            CreateAction::make(),
             Action::make('refresh')->label(__('admin.refresh_now'))->icon('heroicon-o-arrow-path')
                 ->action(function () {
                     Artisan::queue('mart:sync-towns');

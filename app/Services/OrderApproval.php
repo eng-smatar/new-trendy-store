@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Jobs\SubmitOrderToMart;
 use App\Models\Order;
+use App\Models\Town;
 use App\Models\User;
 use App\Services\Mart\MartClient;
 use App\Services\Mart\MartException;
@@ -27,8 +28,10 @@ class OrderApproval
     {
         $this->locked($order, fn () => $this->saveApproval($order, $admin, $prices, $freeShipping, $customerAccepted));
 
-        // Outside the lock: the job takes the same one.
-        SubmitOrderToMart::dispatch($order->id);
+        // Outside the lock: the job takes the same one. The admin's own orders never go to Mart.
+        if (! $order->is_own) {
+            SubmitOrderToMart::dispatch($order->id);
+        }
     }
 
     private function saveApproval(Order $order, ?User $admin, array $prices, ?bool $freeShipping, bool $customerAccepted): void
@@ -60,7 +63,7 @@ class OrderApproval
         $freeShipping ??= $order->free_shipping;
 
         try {
-            $figures = $this->checkout->martFigures($order, $freeShipping);
+            $figures = $order->is_own ? $this->ownFigures($order, $freeShipping) : $this->checkout->martFigures($order, $freeShipping);
         } catch (MartException $e) {
             if ($this->checkout->isStale($e)) {
                 $this->checkout->refreshProducts($order->items->pluck('product_id')->all());
@@ -80,9 +83,11 @@ class OrderApproval
 
         DB::transaction(function () use ($order, $figures, $freeShipping, $admin) {
             $order->items->each->save();
-            $order->fill($figures)->fill([
+            // Nothing to send: the store delivers its own products, so the order goes straight to "in progress".
+            $order->fill($figures)->fill($order->is_own ? ['status' => OrderStatus::Submitted, 'submitted_at' => now(), 'request_body' => null] : [
                 'status' => OrderStatus::Approved,
                 'request_body' => $this->checkout->body($order, $freeShipping),
+            ])->fill([
                 'approved_by' => $admin?->id,
                 'approved_at' => now(),
                 'attention_reason' => null,
@@ -91,6 +96,15 @@ class OrderApproval
                 'next_attempt_at' => null,
             ])->save();
         });
+    }
+
+    /** Figures for an order Mart does not know: our own fee table, at the prices just agreed. */
+    private function ownFigures(Order $order, bool $freeShipping): array
+    {
+        $town = Town::find($order->town_id);
+
+        return ['quote_verified' => true] + (($town ? $this->checkout->localFigures($order, $town, $this->checkout->freeShippingAllowed(), $freeShipping) : null)
+            ?? throw new CheckoutException(__('store.town_unavailable')));
     }
 
     public function reject(Order $order): void
@@ -172,14 +186,16 @@ class OrderApproval
     {
         $this->assertStatus($order, [OrderStatus::Submitted]);
 
-        $this->call(fn () => $this->mart->post('orders/cancel/'.$order->reference));
+        if (! $order->is_own) {
+            $this->call(fn () => $this->mart->post('orders/cancel/'.$order->reference));
+        }
 
         $order->update(['status' => OrderStatus::Cancelled, 'attention_reason' => null]);
     }
 
     public function note(Order $order, string $note, bool $sendToMart): void
     {
-        if ($sendToMart) {
+        if ($sendToMart && ! $order->is_own) {
             $this->assertStatus($order, [OrderStatus::Submitted]);
             $this->call(fn () => $this->mart->post('orders/notes/'.$order->reference, ['note' => $note]));
         }

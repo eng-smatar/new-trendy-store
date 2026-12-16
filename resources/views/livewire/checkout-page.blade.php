@@ -92,6 +92,9 @@
                         <x-price :amount="$figures['shipping_fee']" />
                     @endif
                 </div>
+                @if ($split)
+                    <p class="text-sm text-muted">{{ __('store.split_note') }}</p>
+                @endif
                 @if ($figures)
                     <div class="flex justify-between border-t border-line pt-3 title-3"><span>{{ __('store.total') }}</span><x-price :amount="$figures['customer_total']" /></div>
                 @endif
