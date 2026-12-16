@@ -101,12 +101,12 @@ class ProductResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('removed_at'))
             ->columns([
                 ImageColumn::make('cover_image')->label(''),
-                TextColumn::make('is_own')->label('')->badge()->color('info')->state(fn (Product $record) => $record->is_own ? __('admin.own_product') : null),
                 TextColumn::make('name')->label(__('admin.name'))->wrap()->searchable(query: function (Builder $query, string $search) {
                     $query->where('search_text', 'like', '%'.addcslashes(ArabicText::normalize($search), '%_\\').'%');
                 }),
                 // Searched through the name column: search_text holds the reference too.
-                TextColumn::make('reference')->label(__('admin.product_reference'))->placeholder('—')->copyable()->sortable(),
+                TextColumn::make('reference')->label(__('admin.product_reference'))->placeholder('—')->copyable()->sortable()
+                    ->description(fn (Product $record) => $record->is_own ? __('admin.own_product') : null),
                 TextColumn::make('cost_price')->label(__('admin.unit_cost'))->money('ILS')->sortable(),
                 TextColumn::make('selling_price')->label(__('admin.selling_price'))->money('ILS')->sortable(),
                 TextColumn::make('profit')->label(__('admin.profit'))->money('ILS')

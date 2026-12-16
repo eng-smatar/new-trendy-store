@@ -7,7 +7,7 @@ return [
     'products' => 'Products',
     'settings' => 'Website settings',
     'reference' => 'Reference',
-    'product_reference' => 'Mart reference',
+    'product_reference' => 'Product reference',
     'customer' => 'Customer',
     'phone' => 'Phone',
     'status' => 'Status',
