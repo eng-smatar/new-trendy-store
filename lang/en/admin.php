@@ -97,6 +97,7 @@ return [
         'home' => 'Home page',
         'pages' => 'Pages',
         'seo' => 'Search engines',
+        'custom_code' => 'Custom code',
     ],
     'zones' => [
         'default' => 'Free delivery from (other districts)',
@@ -130,6 +131,9 @@ return [
         'closed_message' => 'Closed message',
         'min_order_amount' => 'Minimum order amount',
         'delivery_estimate' => 'Delivery estimate text',
+        'header_scripts' => 'Header code (Head)',
+        'after_body_scripts' => 'After body code',
+        'footer_scripts' => 'Footer code',
     ],
     'earning' => [
         'pending' => 'Pending',
@@ -147,6 +151,10 @@ return [
     'listing_categories_help' => 'Choosing a category includes its subcategories. Leave empty to list everything.',
     'profit' => 'Profit',
     'slider_cache_help' => 'The same products stay for this long. 0 picks new ones on every visit. Saving picks again.',
+    'custom_code_notice' => 'This code is output on the storefront exactly as written. Only add code you trust.',
+    'header_scripts_help' => 'HTML, CSS or JavaScript added just before the closing head tag on every storefront page.',
+    'after_body_scripts_help' => 'HTML or JavaScript added right after the opening body tag on every storefront page.',
+    'footer_scripts_help' => 'HTML or JavaScript added just before the closing body tag on every storefront page.',
     'needs_action' => 'Needs action',
     'mark_handled' => 'Mark as handled',
     'mail' => [

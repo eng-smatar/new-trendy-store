@@ -23,6 +23,9 @@
     $structuredData = $structuredData ?? [];
     $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) Setting::get('main_color')) ? Setting::get('main_color') : '#3f2878';
     $favicon = ImageUrl::absolute($upload(Setting::get('icon')) ?? (file_exists(public_path('favicon.ico')) ? asset('favicon.ico') : Setting::logoUrl()));
+    $headerScripts = Setting::get('header_scripts');
+    $afterBodyScripts = Setting::get('after_body_scripts');
+    $footerScripts = Setting::get('footer_scripts');
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -73,8 +76,15 @@
     @endforeach
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (filled($headerScripts))
+        {!! $headerScripts !!}
+    @endif
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-ink antialiased" style="--brand: {{ $color }}">
+    @if (filled($afterBodyScripts))
+        {!! $afterBodyScripts !!}
+    @endif
+
     <x-store-header />
 
     <main id="main" class="flex-1">
@@ -83,5 +93,8 @@
 
     <x-store-footer />
     <x-toast />
+    @if (filled($footerScripts))
+        {!! $footerScripts !!}
+    @endif
 </body>
 </html>

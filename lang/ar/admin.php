@@ -97,6 +97,7 @@ return [
         'home' => 'الصفحة الرئيسية',
         'pages' => 'الصفحات',
         'seo' => 'محركات البحث',
+        'custom_code' => 'أكواد مخصصة',
     ],
     'zones' => [
         'default' => 'توصيل مجاني من (باقي المحافظات)',
@@ -130,6 +131,9 @@ return [
         'closed_message' => 'رسالة الإغلاق',
         'min_order_amount' => 'الحد الأدنى للطلب',
         'delivery_estimate' => 'نص مدة التوصيل',
+        'header_scripts' => 'أكواد الترويسة (Head)',
+        'after_body_scripts' => 'أكواد بداية الصفحة (After Body)',
+        'footer_scripts' => 'أكواد التذييل (Footer)',
     ],
     'earning' => [
         'pending' => 'قيد الانتظار',
@@ -147,6 +151,10 @@ return [
     'listing_categories_help' => 'اختيار قسم يشمل أقسامه الفرعية. اتركها فارغة لعرض كل الأقسام.',
     'profit' => 'الربح',
     'slider_cache_help' => 'تبقى المنتجات نفسها طوال المدة. 0 يعني اختياراً جديداً مع كل زيارة. الحفظ يختار منتجات جديدة.',
+    'custom_code_notice' => 'تُعرض هذه الأكواد كما هي دون تعديل في واجهة المتجر. أضف فقط أكواداً تثق بها.',
+    'header_scripts_help' => 'أكواد HTML أو CSS أو JavaScript تُضاف قبل إغلاق وسم head في كل صفحات المتجر.',
+    'after_body_scripts_help' => 'أكواد HTML أو JavaScript تُضاف مباشرة بعد فتح وسم body في كل صفحات المتجر.',
+    'footer_scripts_help' => 'أكواد HTML أو JavaScript تُضاف قبل إغلاق وسم body في كل صفحات المتجر.',
     'needs_action' => 'تحتاج إلى إجراء',
     'mark_handled' => 'تمت المعالجة',
     'mail' => [

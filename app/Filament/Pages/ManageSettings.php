@@ -5,6 +5,8 @@ namespace App\Filament\Pages;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
+use Filament\Forms\Components\CodeEditor;
+use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -33,6 +35,7 @@ class ManageSettings extends Page
         'announcement', 'slider_cache_hours',
         'page_about', 'page_delivery', 'page_privacy', 'page_terms',
         'seo_title', 'seo_description', 'seo_image',
+        'header_scripts', 'after_body_scripts', 'footer_scripts',
         'listing_min_profit', 'listing_categories',
         'ordering_enabled', 'closed_message', 'min_order_amount',
         'free_from', 'delivery_estimate',
@@ -62,6 +65,8 @@ class ManageSettings extends Page
         // Raster only: SVG can carry script.
         $image = fn (string $name) => FileUpload::make($name)->label(__("admin.fields.$name"))->disk('public')->directory('store')->visibility('public')
             ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/x-icon', 'image/vnd.microsoft.icon'])->maxSize(2048);
+        $code = fn (string $name) => CodeEditor::make($name)->label(__("admin.fields.$name"))->helperText(__("admin.{$name}_help"))
+            ->language(Language::Html)->wrap()->rule('max:100000');
         $money = fn (string $name, string $label) => TextInput::make($name)->label($label)->numeric()->required()->minValue(0)->maxValue(1000000);
 
         return $schema->statePath('data')->components([
@@ -125,6 +130,12 @@ class ManageSettings extends Page
                     $text('seo_title', 70),
                     Textarea::make('seo_description')->label(__('admin.fields.seo_description'))->maxLength(160),
                     $image('seo_image'),
+                ]),
+                Tab::make(__('admin.tabs.custom_code'))->schema([
+                    Text::make(__('admin.custom_code_notice'))->color('warning'),
+                    $code('header_scripts'),
+                    $code('after_body_scripts'),
+                    $code('footer_scripts'),
                 ]),
             ]),
         ]);

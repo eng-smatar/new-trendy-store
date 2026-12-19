@@ -108,6 +108,46 @@ class SettingsTest extends TestCase
         $this->get('/pages/about')->assertOk()->assertSee('مرحبا')->assertDontSee('alert(1)', false);
     }
 
+    public function test_custom_code_renders_in_the_right_places(): void
+    {
+        $this->admin();
+        Livewire::test(ManageSettings::class)
+            ->set('data.header_scripts', '<style id="head-code">.x{color:red}</style><script id="head-js">window.headCode = 1;</script>')
+            ->set('data.after_body_scripts', '<noscript id="body-code"><iframe src="https://example.com/ns.html"></iframe></noscript>')
+            ->set('data.footer_scripts', '<script id="footer-code">window.footerCode = 1;</script>')
+            ->call('save')->assertHasNoFormErrors();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $headStart = strpos($html, '<head>');
+        $headCode = strpos($html, 'id="head-code"');
+        $headEnd = strpos($html, '</head>');
+        $bodyStart = strpos($html, '<body');
+        $bodyOpenEnd = strpos($html, '>', $bodyStart);
+        $bodyCode = strpos($html, 'id="body-code"');
+        $storeHeader = strpos($html, '<header');
+        $footerCode = strpos($html, 'id="footer-code"');
+        $bodyEnd = strpos($html, '</body>');
+
+        $this->assertNotFalse($headCode);
+        $this->assertNotFalse($bodyCode);
+        $this->assertNotFalse($footerCode);
+        $this->assertTrue($headStart < $headCode && $headCode < $headEnd);
+        $this->assertTrue($bodyOpenEnd < $bodyCode && $bodyCode < $storeHeader);
+        $this->assertTrue($footerCode < $bodyEnd);
+        $this->assertStringContainsString('window.headCode = 1;', $html);
+        $this->assertStringContainsString('window.footerCode = 1;', $html);
+    }
+
+    public function test_overlong_custom_code_is_rejected(): void
+    {
+        $this->admin();
+
+        Livewire::test(ManageSettings::class)
+            ->set('data.header_scripts', str_repeat('a', 100001))
+            ->call('save')->assertHasFormErrors(['header_scripts']);
+    }
+
     public function test_admin_language_follows_the_user(): void
     {
         $this->admin('en');
