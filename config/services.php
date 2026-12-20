@@ -19,6 +19,10 @@ return [
         'key' => env('MART_API_KEY'),
     ],
 
+    'mcp' => [
+        'token' => env('MCP_TOKEN'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

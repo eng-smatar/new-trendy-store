@@ -28,6 +28,22 @@ Locally, `php artisan schedule:work` replaces the cron line.
 
 Queued jobs run on Redis through [Horizon](https://laravel.com/docs/horizon); its dashboard is at `/horizon` (open locally, admin sign-in required elsewhere).
 
+## AI agents (MCP)
+
+The store exposes an MCP server over Streamable HTTP at `POST /mcp`, and a local stdio server for AI clients running on the same machine.
+
+Remote clients:
+
+- Put a long random secret in `MCP_TOKEN` and restart the app (and run `php artisan config:cache` in production).
+- Point the client at `https://your-store.test/mcp` and send `Authorization: Bearer <MCP_TOKEN>`.
+- Requests without the configured token get `401 Unauthorized`; if `MCP_TOKEN` is empty the endpoint stays disabled.
+
+Local clients can run `php artisan mcp:start store` and speak MCP over stdin/stdout.
+
+The tools are `list_categories`, `list_products`, `get_product`, `create_product`, `update_product`, `upload_product_image`, `inspect_import_file`, `preview_product_import`, and `import_products`. Only own products can be created or changed; Mart products are read-only. Spreadsheet tools accept base64-encoded XLSX/CSV content (max 10 MB), and image uploads accept base64 PNG/JPEG/WebP bytes (max 2 MB). The spreadsheet workflow is inspect → resolve categories/brands/options → preview → import. A 10 MB spreadsheet becomes about 14 MB of JSON, so keep PHP's `post_max_size` and any proxy body limit at 16 MB or more.
+
+MCP tools act with administrator privileges, so keep `MCP_TOKEN` private.
+
 ## Going live
 
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS with `FORCE_HTTPS=true` (links and assets use https; let the web server redirect http requests), `SESSION_SECURE_COOKIE=true`.
