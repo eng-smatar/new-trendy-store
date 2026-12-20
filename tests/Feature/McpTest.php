@@ -14,7 +14,10 @@ use App\Mcp\Tools\UpdateProductTool;
 use App\Mcp\Tools\UploadProductImageTool;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use OpenSpout\Common\Entity\Row;
@@ -494,5 +497,106 @@ class McpTest extends TestCase
             'file_base64' => $encoded,
             'mapping' => ['unknown' => 0],
         ]));
+    }
+
+    private function csv(array $rows, array $head): string
+    {
+        return base64_encode(implode("\n", array_map(fn (array $row) => implode(',', array_map(fn ($v) => '"'.$v.'"', $row)), [$head, ...$rows])));
+    }
+
+    private const SHEET_HEAD = ['اسم المنتج', 'التصنيف', 'باركود المنتج', 'الكمية', 'سعر الجملة', 'سعر البيع', 'روابط الصور'];
+
+    public function test_uploaded_images_can_be_used_in_a_spreadsheet_import(): void
+    {
+        Storage::fake('public', ['url' => 'http://localhost/storage']);
+        $this->kitchen();
+
+        $path = $this->callTool('upload_product_image', ['data_base64' => self::PNG])['image']['path'];
+        $file = $this->csv([
+            ['صورة مرفوعة', 'المطبخ', 'IMG1', 1, 10, 15, $path],
+            ['صورة ناقصة', 'المطبخ', 'IMG2', 1, 10, 15, 'own-products/missing.png'],
+            ['رابط خارجي', 'المطبخ', 'IMG3', 1, 10, 15, 'http://example.com/a.jpg'],
+        ], self::SHEET_HEAD);
+
+        $result = $this->callTool('import_products', ['file_base64' => $file]);
+
+        $this->assertSame(1, $result['created']);
+        $this->assertSame([$path], Product::where('reference', 'IMG1')->sole()->images);
+        $this->assertSame([3, 4], array_column($result['errors'], 'line'));
+        $this->assertStringContainsString('own-products/missing.png', $result['errors'][0]['message']);
+    }
+
+    public function test_a_retried_import_cannot_duplicate_products_and_big_files_are_refused(): void
+    {
+        $this->kitchen();
+        $row = ['بلا باركود', 'المطبخ', '', 1, 10, 15, ''];
+
+        $result = $this->callTool('preview_product_import', ['file_base64' => $this->csv([$row], self::SHEET_HEAD)]);
+        $this->assertSame([0, 1], [$result['created'], count($result['errors'])]);
+
+        $noColumn = $this->csv([['x', 'المطبخ', 1, 10, 15]], ['اسم المنتج', 'التصنيف', 'الكمية', 'سعر الجملة', 'سعر البيع']);
+        $this->assertStringContainsString('باركود', $this->callToolError('import_products', ['file_base64' => $noColumn]));
+        $this->assertSame(['reference'], $this->callTool('inspect_import_file', ['file_base64' => $noColumn])['missing_required']);
+
+        $big = $this->csv(array_fill(0, 251, ['p', 'المطبخ', 'B', 1, 10, 15, '']), self::SHEET_HEAD);
+        $this->assertStringContainsString('250', $this->callToolError('import_products', ['file_base64' => $big]));
+        $this->assertSame(0, Product::count());
+    }
+
+    public function test_the_endpoint_is_throttled_and_tool_calls_are_logged_without_their_arguments(): void
+    {
+        Log::spy();
+        $this->callTool('list_categories', ['search' => 'secret-text']);
+
+        Log::shouldHaveReceived('info')->withArgs(fn ($message, $context) => $message === 'mcp: tool call'
+            && $context['tool'] === 'list_categories' && ! str_contains(json_encode($context), 'secret-text'))->once();
+
+        $this->rpc('tools/list', [], 'wrong');
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message) => $message === 'mcp: rejected request')->once();
+
+        RateLimiter::for('mcp', fn () => Limit::perMinute(2));
+        $this->rpc('tools/list')->assertOk();
+        $this->rpc('tools/list')->assertOk();
+        $this->rpc('tools/list')->assertStatus(429);
+    }
+
+    public function test_an_image_url_from_get_product_is_stored_as_its_path_and_unused_uploads_are_pruned(): void
+    {
+        Storage::fake('public', ['url' => 'http://localhost/storage']);
+        $this->kitchen();
+
+        $path = $this->callTool('upload_product_image', ['data_base64' => self::PNG])['image']['path'];
+        $unused = $this->callTool('upload_product_image', ['data_base64' => self::PNG])['image']['path'];
+        $product = $this->callTool('create_product', [
+            'name' => 'منتج', 'category_id' => 5, 'cost_price' => 10, 'public_price' => 12, 'images' => [$path],
+        ])['product'];
+
+        // The agent sends back what it was shown: the full URL.
+        $this->callTool('update_product', ['product_id' => $product['id'], 'images' => $product['images'], 'name' => 'منتج 2']);
+        $this->assertSame([$path], Product::find($product['id'])->images);
+
+        // Nothing is deleted on the day of the upload; later only the unattached file goes.
+        $this->artisan('images:prune')->assertSuccessful();
+        Storage::disk('public')->assertExists($unused);
+        $this->travel(2)->days();
+        touch(Storage::disk('public')->path($path), time() - 3 * 86400);
+        touch(Storage::disk('public')->path($unused), time() - 3 * 86400);
+        $this->artisan('images:prune')->assertSuccessful();
+        Storage::disk('public')->assertExists($path);
+        Storage::disk('public')->assertMissing($unused);
+    }
+
+    public function test_long_cells_are_cut_and_categories_are_paged(): void
+    {
+        $this->kitchen();
+        Category::create(['id' => 6, 'name' => 'Sports', 'name_ar' => 'رياضة']);
+
+        $long = str_repeat('و', 500);
+        $file = $this->csv([['x', 'المطبخ', 'L1', 1, 10, 15, $long]], self::SHEET_HEAD);
+        $inspect = $this->callTool('inspect_import_file', ['file_base64' => $file]);
+        $this->assertSame(201, mb_strlen($inspect['rows'][0]['values'][6]));
+
+        $page = $this->callTool('list_categories', ['limit' => 1, 'offset' => 1]);
+        $this->assertSame([2, 1], [$page['count'], count($page['categories'])]);
     }
 }

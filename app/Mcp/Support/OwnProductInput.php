@@ -4,6 +4,7 @@ namespace App\Mcp\Support;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ImageUrl;
 use Closure;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,7 +25,8 @@ class OwnProductInput
             return 'Each image must be a non-empty string.';
         }
 
-        $value = trim($value);
+        // An uploaded image's full URL (as get_product shows it) is the same image as its path.
+        $value = ImageUrl::ownPath($value) ?? trim($value);
 
         if (mb_strlen($value) > 1000) {
             return 'Each image reference may not be longer than 1000 characters.';
@@ -63,7 +65,7 @@ class OwnProductInput
      */
     public static function images(array $images): array
     {
-        return array_values(array_map(fn ($image) => trim((string) $image), $images));
+        return array_values(array_map(fn ($image) => ImageUrl::ownPath((string) $image) ?? trim((string) $image), $images));
     }
 
     /**

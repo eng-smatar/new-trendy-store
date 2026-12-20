@@ -18,6 +18,11 @@ class ProductImportPayload
 {
     public const MAX_BYTES = 10 * 1024 * 1024;
 
+    /** A big sheet takes about 30 ms a row, longer than a web request may last: the agent sends it in parts. */
+    public const MAX_ROWS = 250;
+
+    private const CELL_LIMIT = 200;
+
     private const MAX_BASE64_LENGTH = 14_000_000;
 
     /** @return array<string, mixed> */
@@ -90,7 +95,7 @@ class ProductImportPayload
     {
         return self::withFile($validated['file_base64'], function (string $path) use ($validated): array {
             try {
-                [$headings, $rows] = ProductImport::read($path);
+                [$headings, $rows] = ProductImport::read($path, self::MAX_ROWS);
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['file_base64' => $e->getMessage()]);
             }
@@ -142,7 +147,7 @@ class ProductImportPayload
                     $field => isset($mapping[$field]) ? ($headings[$mapping[$field]] ?? null) : null,
                 ])->all(),
                 'missing_required' => collect(ProductImport::FIELDS)
-                    ->filter(fn (array $spec, string $field): bool => $spec[0] && ! isset($mapping[$field]))
+                    ->filter(fn (array $spec, string $field): bool => ($spec[0] || $field === 'reference') && ! isset($mapping[$field]))
                     ->keys()->values()->all(),
                 'distinct_values' => $distinct,
                 'rows' => $visibleRows,
@@ -158,7 +163,7 @@ class ProductImportPayload
     {
         return self::withFile($validated['file_base64'], function (string $path) use ($validated, $dryRun): array {
             try {
-                [$headings] = ProductImport::read($path);
+                [$headings] = ProductImport::read($path, self::MAX_ROWS);
                 $headings = array_values(array_map(fn ($heading) => trim((string) $heading), $headings));
                 $mapping = self::normalizeMapping($headings, $validated['mapping'] ?? null);
                 $result = (new ProductImport)->run(
@@ -167,6 +172,8 @@ class ProductImportPayload
                     self::values($validated),
                     dryRun: $dryRun,
                     update: (bool) ($validated['update_existing'] ?? true),
+                    maxRows: self::MAX_ROWS,
+                    requireReference: true,
                 );
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['file_base64' => $e->getMessage()]);
@@ -318,6 +325,11 @@ class ProductImportPayload
     {
         if ($value instanceof DateTimeInterface) {
             return $value->format('Y-m-d');
+        }
+
+        // A supplier's long descriptions would fill the agent's context: the heading and first words are enough to map columns.
+        if (is_string($value) && mb_strlen($value) > self::CELL_LIMIT) {
+            return mb_substr($value, 0, self::CELL_LIMIT).'…';
         }
 
         if (is_scalar($value) || $value === null) {

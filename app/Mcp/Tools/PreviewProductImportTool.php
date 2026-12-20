@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('preview_product_import')]
 #[Title('Preview product import')]
-#[Description('Dry-run a product spreadsheet import without saving anything. Accepts the same file, mapping, category_resolutions, brand_aliases, option_aliases and update_existing options as import_products. Returns real counts plus row errors, updated rows and Mart barcode conflicts so they can be fixed before importing.')]
+#[Description('Dry-run a product spreadsheet import (max 250 rows per call, every row needs a barcode) without saving anything. Accepts the same file, mapping, category_resolutions, brand_aliases, option_aliases and update_existing options as import_products. Returns real counts plus row errors, updated rows and Mart barcode conflicts so they can be fixed before importing.')]
 class PreviewProductImportTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory

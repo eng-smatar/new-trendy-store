@@ -7,6 +7,15 @@ use Illuminate\Support\Str;
 
 class ImageUrl
 {
+    /** The own-products/... path when this URL points at the store's own uploads, else null. */
+    public static function ownPath(string $url): ?string
+    {
+        $prefix = Storage::disk('public')->url('own-products/');
+        $url = trim($url);
+
+        return str_starts_with($url, $prefix) ? 'own-products/'.substr($url, strlen($prefix)) : null;
+    }
+
     /**
      * An absolute, crawlable image URL.
      *

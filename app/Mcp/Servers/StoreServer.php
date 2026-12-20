@@ -29,7 +29,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - preview_product_import: dry-run an import with mapping overrides and category/brand/option resolutions.
     - import_products: run the import. Rows update own products with the same barcode; Mart barcodes are conflicts and left untouched.
 
-    Spreadsheet workflow: call inspect_import_file, resolve unknown or ambiguous categories with category_resolutions (category_id, new_name/parent_id, or skip=true) and unify brand/option text with brand_aliases/option_aliases, call preview_product_import, fix reported row errors, then call import_products. Spreadsheet images only accept public HTTPS URLs; for binary images upload with upload_product_image and attach by product_id or update_product images.
+    Spreadsheet workflow: call inspect_import_file, resolve unknown or ambiguous categories with category_resolutions (category_id, new_name/parent_id, or skip=true) and unify brand/option text with brand_aliases/option_aliases, call preview_product_import, fix reported row errors, then call import_products. Spreadsheets take at most 250 rows per call (split bigger ones and import the parts one by one) and every row needs a barcode. Images in a sheet are public HTTPS URLs or own-products/... paths: upload the files first with upload_product_image, then put the returned paths in the sheet's image column. Images can also be attached by product_id or through update_product.
     MARKDOWN)]
 class StoreServer extends Server
 {

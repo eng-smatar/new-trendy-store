@@ -205,6 +205,8 @@ return [
         'unknown_category' => 'التصنيف «:name» غير موجود في المتجر.',
         'ambiguous_category' => 'التصنيف «:name» يطابق أكثر من قسم.',
         'duplicate_reference' => 'الباركود «:reference» مكرر (السطر :row).',
+        'bad_image' => 'رابط الصورة يجب أن يبدأ بـ https أو يكون مساراً مرفوعاً (own-products/...).',
+        'image_missing' => 'الصورة :image غير موجودة في المتجر. ارفعها أولاً.',
         'too_many' => 'الحد الأقصى :max منتج في الملف الواحد.',
         'unreadable' => 'تعذّرت قراءة الملف.',
         'sheet_products' => 'المنتجات',

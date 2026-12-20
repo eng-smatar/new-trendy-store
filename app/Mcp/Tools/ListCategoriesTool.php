@@ -23,6 +23,8 @@ class ListCategoriesTool extends Tool
     {
         $data = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
+            'offset' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ]);
 
         $search = ArabicText::normalize((string) ($data['search'] ?? ''));
@@ -46,9 +48,15 @@ class ListCategoriesTool extends Tool
             ->values()
             ->all();
 
+        // Mart's tree can hold thousands of categories: page through them, or search.
+        $limit = (int) ($data['limit'] ?? 200);
+        $offset = (int) ($data['offset'] ?? 0);
+
         return Response::structured([
             'count' => count($categories),
-            'categories' => $categories,
+            'limit' => $limit,
+            'offset' => $offset,
+            'categories' => array_slice($categories, $offset, $limit),
         ]);
     }
 
@@ -58,6 +66,9 @@ class ListCategoriesTool extends Tool
         return [
             'search' => $schema->string()->nullable()->max(255)
                 ->description('Optional text to filter categories by label, path or raw name (Arabic or English).'),
+            'limit' => $schema->integer()->nullable()->min(1)->max(500)->default(200)
+                ->description('Categories per page (default 200). count is the total that matched; use offset to read the rest.'),
+            'offset' => $schema->integer()->nullable()->min(0)->default(0),
         ];
     }
 }

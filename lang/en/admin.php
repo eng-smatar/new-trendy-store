@@ -205,6 +205,8 @@ return [
         'unknown_category' => 'The category :name does not exist in the store.',
         'ambiguous_category' => 'The category :name matches more than one category.',
         'duplicate_reference' => 'The barcode :reference is repeated (row :row).',
+        'bad_image' => 'An image must be an https link or an uploaded path (own-products/...).',
+        'image_missing' => 'The image :image is not in the store. Upload it first.',
         'too_many' => 'At most :max products per file.',
         'unreadable' => 'The file could not be read.',
         'sheet_products' => 'المنتجات',

@@ -40,7 +40,9 @@ Remote clients:
 
 Local clients can run `php artisan mcp:start store` and speak MCP over stdin/stdout.
 
-The tools are `list_categories`, `list_products`, `get_product`, `create_product`, `update_product`, `upload_product_image`, `inspect_import_file`, `preview_product_import`, and `import_products`. Only own products can be created or changed; Mart products are read-only. Spreadsheet tools accept base64-encoded XLSX/CSV content (max 10 MB), and image uploads accept base64 PNG/JPEG/WebP bytes (max 2 MB). The spreadsheet workflow is inspect → resolve categories/brands/options → preview → import. A 10 MB spreadsheet becomes about 14 MB of JSON, so keep PHP's `post_max_size` and any proxy body limit at 16 MB or more.
+The tools are `list_categories`, `list_products`, `get_product`, `create_product`, `update_product`, `upload_product_image`, `inspect_import_file`, `preview_product_import`, and `import_products`. Only own products can be created or changed; Mart products are read-only. Spreadsheet tools accept base64-encoded XLSX/CSV content (max 10 MB and 250 rows per call; every row needs a barcode so a retried import updates instead of duplicating; images in the sheet are HTTPS links or `own-products/...` paths from `upload_product_image`), and image uploads accept base64 PNG/JPEG/WebP bytes (max 2 MB). The spreadsheet workflow is inspect → resolve categories/brands/options → preview → import. A 10 MB spreadsheet becomes about 14 MB of JSON, so keep PHP's `post_max_size` and any proxy body limit at 16 MB or more.
+
+Uploaded images that no product uses are deleted by the daily `images:prune` command (after a day's grace), so replaced or abandoned uploads do not pile up.
 
 MCP tools act with administrator privileges, so keep `MCP_TOKEN` private.
 

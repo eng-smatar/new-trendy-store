@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ImageUrl;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use OpenSpout\Common\Entity\Cell;
@@ -107,12 +109,13 @@ class ProductImport
      *
      * @throws InvalidArgumentException when the file cannot be read or a required field has no column
      */
-    public function run(string $path, array $mapping, array $values = [], bool $dryRun = false, bool $update = true): array
+    public function run(string $path, array $mapping, array $values = [], bool $dryRun = false, bool $update = true, int $maxRows = self::MAX_ROWS, bool $requireReference = false): array
     {
-        [$headings, $rows] = self::read($path);
+        [$headings, $rows] = self::read($path, $maxRows);
 
         $labels = array_map(fn ($f) => $f[1], self::FIELDS);
-        $missing = array_filter(array_keys(self::FIELDS), fn ($f) => self::FIELDS[$f][0] && ! isset($mapping[$f]));
+        // Without a barcode a second run cannot tell a product it already made, so callers that may retry insist on one.
+        $missing = array_filter(array_keys(self::FIELDS), fn ($f) => (self::FIELDS[$f][0] || ($requireReference && $f === 'reference')) && ! isset($mapping[$f]));
 
         if ($missing) {
             throw new InvalidArgumentException(__('admin.import.missing_columns', ['columns' => implode('، ', array_map(fn ($f) => $labels[$f], $missing))]));
@@ -156,7 +159,7 @@ class ProductImport
                 }
 
                 if (isset($row['images'])) {
-                    $row['images'] = array_values(array_filter(preg_split('/[\s,|]+/', (string) $row['images'])));
+                    $row['images'] = array_map(fn ($image) => ImageUrl::ownPath($image) ?? $image, array_values(array_filter(preg_split('/[\s,|]+/', (string) $row['images']))));
                 }
 
                 $validator = Validator::make($row, [
@@ -164,14 +167,14 @@ class ProductImport
                     'description' => 'nullable|string|max:20000',
                     'short_description' => 'nullable|string|max:1000',
                     'category' => 'required|string',
-                    'reference' => 'nullable|string|max:255',
+                    'reference' => ($requireReference ? 'required' : 'nullable').'|string|max:255',
                     'stock' => 'required|integer|min:0|max:100000',
                     'option' => 'nullable|string|max:100',
                     'brand' => 'nullable|string|max:255',
                     'cost' => 'required|numeric|min:0|max:1000000',
                     'price' => 'required|numeric|gte:cost|max:1000000',
                     'images' => 'nullable|array|max:8',
-                    'images.*' => 'url:https|max:1000',
+                    'images.*' => ['max:1000', self::imageRule(...)],
                     'hidden' => 'nullable|boolean',
                     'featured' => 'nullable|boolean',
                 ], [], $labels);
@@ -283,8 +286,20 @@ class ProductImport
         return $result;
     }
 
+    /** An https link, or the path of an image already uploaded to the store (own-products/...). */
+    private static function imageRule(string $attribute, mixed $value, \Closure $fail): void
+    {
+        if (is_string($value) && preg_match('#^own-products/[A-Za-z0-9][A-Za-z0-9._-]*$#', $value)) {
+            Storage::disk('public')->exists($value) || $fail(__('admin.import.image_missing', ['image' => $value]));
+
+            return;
+        }
+
+        Validator::make(['image' => $value], ['image' => 'url:https'])->passes() || $fail(__('admin.import.bad_image'));
+    }
+
     /** @return array{0: array, 1: array<int, array>} the heading cells, and the other rows keyed by their line in the file */
-    public static function read(string $path): array
+    public static function read(string $path, int $maxRows = self::MAX_ROWS): array
     {
         // A spreadsheet is a zip file; anything else is read as CSV.
         $reader = str_starts_with((string) @file_get_contents($path, false, null, 0, 2), 'PK') ? new XlsxReader : new CsvReader;
@@ -298,8 +313,8 @@ class ProductImport
                 foreach ($sheet->getRowIterator() as $line => $row) {
                     if ($headings === null) {
                         $headings = self::values($row);
-                    } elseif (count($rows) >= self::MAX_ROWS) {
-                        throw new InvalidArgumentException(__('admin.import.too_many', ['max' => self::MAX_ROWS]));
+                    } elseif (count($rows) >= $maxRows) {
+                        throw new InvalidArgumentException(__('admin.import.too_many', ['max' => $maxRows]));
                     } else {
                         $rows[$line] = self::values($row);
                     }
