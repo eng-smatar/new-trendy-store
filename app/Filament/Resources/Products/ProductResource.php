@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\ArabicText;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -33,6 +34,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductResource extends Resource
@@ -124,6 +126,7 @@ class ProductResource extends Resource
                 TextColumn::make('total_quantity')->label(__('admin.stock'))->sortable(),
                 ToggleColumn::make('hidden')->label(__('admin.hidden')),
                 ToggleColumn::make('featured')->label(__('admin.featured')),
+                ToggleColumn::make('facebook')->label(__('admin.facebook')),
             ])
             ->filters([
                 TernaryFilter::make('in_store')->label(__('admin.filters.in_store'))->queries(
@@ -152,10 +155,17 @@ class ProductResource extends Resource
                 self::rangeFilter('profit', __('admin.profit'), 'ROUND(selling_price - cost_price, 2)'),
                 TernaryFilter::make('featured')->label(__('admin.featured')),
                 TernaryFilter::make('hidden')->label(__('admin.hidden')),
+                TernaryFilter::make('facebook')->label(__('admin.facebook')),
                 TernaryFilter::make('is_own')->label(__('admin.own_product')),
                 TernaryFilter::make('mart_active')->label(__('admin.mart_active')),
             ])
             ->filtersFormColumns(2)
+            ->toolbarActions([
+                BulkAction::make('facebook_on')->label(__('admin.facebook_add'))->icon('heroicon-o-plus')->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => Product::whereKey($records->modelKeys())->update(['facebook' => true])),
+                BulkAction::make('facebook_off')->label(__('admin.facebook_remove'))->icon('heroicon-o-minus')->deselectRecordsAfterCompletion()
+                    ->action(fn (Collection $records) => Product::whereKey($records->modelKeys())->update(['facebook' => false])),
+            ])
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),

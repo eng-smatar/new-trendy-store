@@ -31,6 +31,7 @@ class Product extends Model
             'selling_price' => 'decimal:2',
             'mart_active' => 'boolean',
             'is_own' => 'boolean',
+            'facebook' => 'boolean',
             'hidden' => 'boolean',
             'featured' => 'boolean',
             'removed_at' => 'datetime',

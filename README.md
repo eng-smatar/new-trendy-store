@@ -46,6 +46,16 @@ Uploaded images that no product uses are deleted by the daily `images:prune` com
 
 MCP tools act with administrator privileges, so keep `MCP_TOKEN` private.
 
+## Facebook shop
+
+Chosen products are offered to Facebook as a feed that Meta reads on a schedule.
+
+- In the admin, open Settings → Facebook shop, switch the sync on and copy the feed link.
+- In the products table, switch "Facebook" on for each product to send (or select several and use the bulk action).
+- In Meta Commerce Manager: Catalogue → Data sources → Data feed → Scheduled feed, paste the link and choose hourly.
+
+Only chosen products that shoppers can see are sent; sold-out ones go as out of stock, and a product with options goes as one item per option. Shoppers order on the website. "New link" in the settings replaces the secret in the address; the old link stops working.
+
 ## Going live
 
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS with `FORCE_HTTPS=true` (links and assets use https; let the web server redirect http requests), `SESSION_SECURE_COOKIE=true`.

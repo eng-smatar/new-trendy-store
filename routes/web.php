@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\FacebookFeed;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/robots.txt', fn () => response(
@@ -79,6 +80,26 @@ Route::get('/sitemap.xml', function () {
         echo "</urlset>\n";
     }, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
 })->name('sitemap');
+
+// Read by Facebook on a schedule. The key in the address keeps the catalogue from anyone else.
+Route::get('/feeds/facebook/{key}.csv', function (string $key) {
+    abort_unless(Setting::get('facebook_enabled') && hash_equals(FacebookFeed::key(), $key), 404);
+    Setting::set('facebook_fetched_at', now()->toIso8601String());
+
+    return response()->streamDownload(function () {
+        $out = fopen('php://output', 'w');
+        fputcsv($out, FacebookFeed::COLUMNS);
+
+        // lazyById: the whole catalogue may be chosen, and it must not be held in memory.
+        foreach (FacebookFeed::products()->with('category')->lazyById(500) as $product) {
+            foreach (FacebookFeed::lines($product) as $line) {
+                fputcsv($out, $line);
+            }
+        }
+
+        fclose($out);
+    }, 'facebook.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+})->middleware('throttle:30,1');
 
 Route::livewire('/', Home::class);
 Route::livewire('/search', Catalog::class);

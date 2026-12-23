@@ -88,6 +88,14 @@ return [
         'from' => 'from',
         'to' => 'to',
     ],
+    'facebook' => 'Facebook',
+    'facebook_add' => 'Add to the Facebook shop',
+    'facebook_remove' => 'Remove from the Facebook shop',
+    'facebook_help' => 'Products with "Facebook" switched on in the products table are sent to the Facebook shop. Copy the feed link and add it in Meta Commerce Manager as a scheduled data feed (hourly).',
+    'facebook_new_key' => 'New link',
+    'facebook_new_key_help' => 'The current link stops working, and the new one must be entered in Commerce Manager.',
+    'facebook_brand_help' => 'Used for products without a brand. Left empty, the store name is used.',
+    'facebook_status' => 'Chosen products: :chosen · sent now: :sent · last read by Facebook: :fetched',
     'tabs' => [
         'listing' => 'Product listing',
         'ordering' => 'Ordering',
@@ -98,6 +106,7 @@ return [
         'pages' => 'Pages',
         'seo' => 'Search engines',
         'custom_code' => 'Custom code',
+        'facebook' => 'Facebook shop',
     ],
     'zones' => [
         'default' => 'Free delivery from (other districts)',
@@ -105,6 +114,9 @@ return [
         'Isreal' => 'Free delivery from (48 areas)',
     ],
     'fields' => [
+        'facebook_enabled' => 'Sync with the Facebook shop',
+        'facebook_feed_url' => 'Product feed link',
+        'facebook_default_brand' => 'Default brand',
         'slider_cache_hours' => 'Keep slider products for (hours)',
         'listing_min_profit' => 'Minimum profit per item',
         'listing_categories' => 'Categories to list',

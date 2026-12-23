@@ -5,6 +5,8 @@ namespace App\Filament\Pages;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\FacebookFeed;
+use Filament\Actions\Action;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\ColorPicker;
@@ -20,7 +22,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 class ManageSettings extends Page
@@ -39,6 +43,7 @@ class ManageSettings extends Page
         'listing_min_profit', 'listing_categories',
         'ordering_enabled', 'closed_message', 'min_order_amount',
         'free_from', 'delivery_estimate',
+        'facebook_enabled', 'facebook_default_brand',
     ];
 
     public ?array $data = [];
@@ -55,7 +60,7 @@ class ManageSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(collect(self::KEYS)->mapWithKeys(fn ($key) => [$key => Setting::get($key)])->all());
+        $this->form->fill(collect(self::KEYS)->mapWithKeys(fn ($key) => [$key => Setting::get($key)])->all() + ['facebook_feed_url' => FacebookFeed::url()]);
     }
 
     public function form(Schema $schema): Schema
@@ -136,6 +141,25 @@ class ManageSettings extends Page
                     $code('header_scripts'),
                     $code('after_body_scripts'),
                     $code('footer_scripts'),
+                ]),
+                Tab::make(__('admin.tabs.facebook'))->schema([
+                    Text::make(__('admin.facebook_help')),
+                    Toggle::make('facebook_enabled')->label(__('admin.fields.facebook_enabled')),
+                    // Not a setting to save: the address Facebook reads, with its secret key.
+                    TextInput::make('facebook_feed_url')->label(__('admin.fields.facebook_feed_url'))->readOnly()->copyable()->dehydrated(false)
+                        ->extraInputAttributes(['dir' => 'ltr'])
+                        ->suffixAction(Action::make('facebook_new_key')->icon('heroicon-o-arrow-path')->tooltip(__('admin.facebook_new_key'))
+                            ->requiresConfirmation()->modalDescription(__('admin.facebook_new_key_help'))
+                            ->action(function (Set $set) {
+                                Setting::set('facebook_feed_key', null);
+                                $set('facebook_feed_url', FacebookFeed::url());
+                            })),
+                    $text('facebook_default_brand', 100)->helperText(__('admin.facebook_brand_help')),
+                    Text::make(fn () => __('admin.facebook_status', [
+                        'chosen' => number_format(Product::where('facebook', true)->count()),
+                        'sent' => number_format(FacebookFeed::products()->count()),
+                        'fetched' => ($at = Setting::get('facebook_fetched_at')) ? Carbon::parse($at)->diffForHumans() : __('admin.never'),
+                    ])),
                 ]),
             ]),
         ]);

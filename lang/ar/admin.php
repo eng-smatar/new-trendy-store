@@ -88,6 +88,14 @@ return [
         'from' => 'من',
         'to' => 'إلى',
     ],
+    'facebook' => 'فيسبوك',
+    'facebook_add' => 'إضافة إلى متجر فيسبوك',
+    'facebook_remove' => 'إزالة من متجر فيسبوك',
+    'facebook_help' => 'المنتجات التي تفعّل لها «فيسبوك» في جدول المنتجات تُرسل إلى متجر فيسبوك. انسخ رابط الملف وأضفه في Meta Commerce Manager كمصدر بيانات مجدول (كل ساعة).',
+    'facebook_new_key' => 'رابط جديد',
+    'facebook_new_key_help' => 'سيتوقف الرابط الحالي عن العمل، ويجب وضع الرابط الجديد في Commerce Manager.',
+    'facebook_brand_help' => 'تُستخدم للمنتجات التي ليس لها ماركة. إن تُركت فارغة يُستخدم اسم المتجر.',
+    'facebook_status' => 'المنتجات المختارة: :chosen · تُرسل الآن: :sent · آخر قراءة من فيسبوك: :fetched',
     'tabs' => [
         'listing' => 'عرض المنتجات',
         'ordering' => 'الطلبات',
@@ -98,6 +106,7 @@ return [
         'pages' => 'الصفحات',
         'seo' => 'محركات البحث',
         'custom_code' => 'أكواد مخصصة',
+        'facebook' => 'متجر فيسبوك',
     ],
     'zones' => [
         'default' => 'توصيل مجاني من (باقي المحافظات)',
@@ -105,6 +114,9 @@ return [
         'Isreal' => 'توصيل مجاني من (الداخل)',
     ],
     'fields' => [
+        'facebook_enabled' => 'تفعيل المزامنة مع متجر فيسبوك',
+        'facebook_feed_url' => 'رابط ملف المنتجات',
+        'facebook_default_brand' => 'الماركة الافتراضية',
         'slider_cache_hours' => 'مدة تثبيت منتجات الشريط (بالساعات)',
         'listing_min_profit' => 'الحد الأدنى للربح في القطعة',
         'listing_categories' => 'الأقسام المعروضة',
