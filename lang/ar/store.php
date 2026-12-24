@@ -88,7 +88,7 @@ return [
     'hero_lead' => 'اطلب بدون حساب. :estimate.',
     'browse_all' => 'تصفّح كل المنتجات',
     'shop_by_category' => 'تسوّق حسب القسم',
-    'more_categories' => 'أقسام أخرى',
+    'all_categories' => 'عرض كل الأقسام',
     'see_all' => 'عرض الكل',
     'view_product' => 'عرض المنتج',
     'products_heading' => 'المنتجات',

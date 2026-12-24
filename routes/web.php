@@ -34,6 +34,7 @@ Route::get('/sitemap.xml', function () {
 
         echo $line(url('/'), null, null, 'daily', '1.0');
         echo $line(url('/search'), null, null, 'daily', '0.9');
+        echo $line(url('/categories'), null, null, 'weekly', '0.8');
 
         // An empty policy page only says "coming soon", so it stays out of the index.
         foreach (['about', 'delivery', 'privacy', 'terms'] as $page) {
@@ -103,6 +104,7 @@ Route::get('/feeds/facebook/{key}.csv', function (string $key) {
 
 Route::livewire('/', Home::class);
 Route::livewire('/search', Catalog::class);
+Route::get('/categories', fn () => view('categories', ['tiles' => Category::tiles()]));
 Route::livewire('/categories/{id}', Catalog::class)->whereNumber('id');
 Route::livewire('/products/{id}', ProductPage::class)->whereNumber('id');
 Route::livewire('/cart', CartPage::class);

@@ -21,31 +21,13 @@
         @endif
     </section>
 
-    @if ($categories['tiles']->isNotEmpty())
+    @if ($categories->isNotEmpty())
         <section id="categories" class="scroll-mt-24 bg-soft py-16 md:py-24">
             <div class="wrap">
                 <h2 class="title-2 mb-8">{{ __('store.shop_by_category') }}</h2>
-                <ul class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
-                    @foreach ($categories['tiles'] as $tile)
-                        <li>
-                            <a href="{{ url('/categories/'.$tile['category']->id) }}" class="lift block">
-                                <span class="block aspect-square overflow-hidden rounded-xl bg-white">
-                                    <img src="{{ $tile['image'] }}" alt="" loading="lazy" class="size-full object-contain p-4">
-                                </span>
-                                <span class="mt-3 flex items-baseline justify-between gap-2">
-                                    <span class="title-3" dir="auto">{{ $tile['category']->label() }}</span>
-                                    <span class="shrink-0 text-sm text-muted">{{ number_format($tile['products']) }}</span>
-                                </span>
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($categories['more']->isNotEmpty())
-                    <ul class="mt-8 flex flex-wrap gap-2" aria-label="{{ __('store.more_categories') }}">
-                        @foreach ($categories['more'] as $category)
-                            <li><a href="{{ url('/categories/'.$category->id) }}" class="chip" dir="auto">{{ $category->label() }}</a></li>
-                        @endforeach
-                    </ul>
+                <x-category-tiles :tiles="$categories->take(8)" />
+                @if ($categories->count() > 8)
+                    <p class="mt-8 text-center"><a href="{{ url('/categories') }}" class="btn-ghost px-8">{{ __('store.all_categories') }}</a></p>
                 @endif
             </div>
         </section>

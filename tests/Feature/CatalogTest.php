@@ -287,4 +287,18 @@ class CatalogTest extends TestCase
     {
         $this->get('/track')->assertOk()->assertSeeInOrder(['aria-label="التنقل السريع"', 'جديدنا', 'href="'.url('/track').'"  aria-current="page"'], false);
     }
+
+    public function test_the_home_page_shows_eight_categories_and_the_categories_page_shows_all(): void
+    {
+        foreach (range(1, 9) as $i) {
+            Category::create(['id' => $i, 'name' => "Cat $i", 'name_ar' => "قسم $i"]);
+            Product::factory()->count($i === 9 ? 1 : 2)->create(['category_id' => $i, 'cover_image' => "https://cdn.example.com/$i.jpg"]);
+        }
+
+        Product::factory()->count(12)->sequence(fn ($sequence) => ['id' => 9_000_000 + $sequence->index])->create(['category_id' => null]); // these fill "new arrivals", whose covers the tiles skip
+
+        // The ninth, with the fewest products, is only on the full page.
+        $this->get('/')->assertOk()->assertSee('قسم 8')->assertDontSee('قسم 9')->assertSee('href="'.url('/categories').'" class="btn-ghost', false);
+        $this->get('/categories')->assertOk()->assertSee('قسم 9')->assertSee('https://cdn.example.com/9.jpg');
+    }
 }

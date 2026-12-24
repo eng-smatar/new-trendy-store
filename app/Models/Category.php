@@ -100,6 +100,30 @@ class Category extends Model
     }
 
     /** Listed categories that have no listed ancestor. */
+    /**
+     * Top categories that have products, the fullest first, each with the cover of its newest product.
+     *
+     * @param  array<int>  $skip  products whose cover should not be used (already shown on the same page)
+     * @return Collection<int, array{category: self, products: int, image: string}>
+     */
+    public static function tiles(array $skip = []): Collection
+    {
+        $skip = $skip ?: [0];
+        $perCategory = Product::visible()->whereNotNull('cover_image')->whereNotNull('category_id')
+            ->selectRaw('category_id, count(*) as products, max(case when id in ('.implode(',', array_fill(0, count($skip), '?')).') then null else id end) as newest', $skip)
+            ->groupBy('category_id')->get();
+        $all = static::all(['id', 'name']);
+
+        $tiles = static::roots()->map(function (self $root) use ($perCategory, $all) {
+            $stats = $perCategory->whereIn('category_id', $root->branchIds($all));
+
+            return ['category' => $root, 'products' => (int) $stats->sum('products'), 'newest' => $stats->max('newest')];
+        })->whereNotNull('newest')->sortByDesc('products')->values();
+        $covers = Product::findMany($tiles->pluck('newest'))->pluck('cover_image', 'id');
+
+        return $tiles->map(fn (array $tile) => $tile + ['image' => $covers[$tile['newest']]]);
+    }
+
     public static function roots(): Collection
     {
         $all = static::listed()->orderBy('name')->get();
