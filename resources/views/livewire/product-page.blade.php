@@ -14,9 +14,17 @@
     $groups = $options->flatMap(fn ($c) => $pairs($c)->diffAssoc($common)->keys())->filter()->unique()->implode(' / ');
 @endphp
 <div class="wrap py-6 md:py-10" x-data="{ atButton: true }">
-    @if ($product->category)
-        <a href="{{ url('/categories/'.$product->category->id) }}" class="link mb-2">{{ $product->category->label() }}</a>
-    @endif
+    <p class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        @if ($product->category)
+            <a href="{{ url('/categories/'.$product->category->id) }}" class="link">{{ $product->category->label() }}</a>
+        @endif
+        @if ($product->brand)
+            <a href="{{ url('/brands/'.$product->brand->id) }}" class="link inline-flex items-center gap-2" dir="auto">
+                @if ($product->brand->logoUrl())<img src="{{ $product->brand->logoUrl() }}" alt="" class="size-8 rounded border border-line bg-white object-contain">@endif
+                {{ $product->brand->name }}
+            </a>
+        @endif
+    </p>
 
     <div class="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
         <div wire:key="gallery-{{ $combinationId }}" x-data="{ current: 0 }">

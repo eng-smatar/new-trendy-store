@@ -17,6 +17,7 @@
 
         <nav aria-label="{{ __('store.main_nav') }}" class="hidden items-center gap-6 text-[15px] font-medium lg:flex">
             <a href="{{ url('/search') }}" class="link text-ink aria-[current]:border-b-2 aria-[current]:border-brand" @if ($current('search') && ! request('q')) aria-current="page" @endif>{{ __('store.all_products') }}</a>
+            <a href="{{ url('/brands') }}" class="link text-ink aria-[current]:border-b-2 aria-[current]:border-brand" @if (request()->is('brands', 'brands/*')) aria-current="page" @endif>{{ __('store.brands') }}</a>
             @foreach ($categories as $category)
                 <a href="{{ url('/categories/'.$category->id) }}" class="link text-ink aria-[current]:border-b-2 aria-[current]:border-brand" @if ($current('categories/'.$category->id)) aria-current="page" @endif>{{ $category->label() }}</a>
             @endforeach

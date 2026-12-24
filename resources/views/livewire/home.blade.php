@@ -33,6 +33,16 @@
         </section>
     @endif
 
+    @if ($brands->isNotEmpty())
+        <section class="wrap py-16 md:py-24">
+            <h2 class="title-2 mb-8">{{ __('store.shop_by_brand') }}</h2>
+            <x-brand-tiles :tiles="$brands->take(12)" />
+            @if ($brands->count() > 12)
+                <p class="mt-8 text-center"><a href="{{ url('/brands') }}" class="btn-ghost px-8">{{ __('store.all_brands') }}</a></p>
+            @endif
+        </section>
+    @endif
+
     @foreach (['featured' => $featured, 'new_arrivals' => $arrivals] as $heading => $products)
         @if ($products->isNotEmpty())
             <section class="wrap py-16 md:py-24">

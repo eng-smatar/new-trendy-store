@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -56,6 +57,13 @@ class Product extends Model
                 $product->public_price === null ? null : (float) $product->public_price,
                 $product->price_override === null ? null : (float) $product->price_override,
             );
+        });
+
+        // A brand typed on a product is listed at once; Mart's arrive in bulk and are listed by brands:sync.
+        static::saved(function (self $product) {
+            if ($product->brand_name && ($product->wasRecentlyCreated || $product->wasChanged('brand_name')) && ! $product->brand()->exists()) {
+                Brand::insertOrIgnore(['name' => $product->brand_name]);
+            }
         });
     }
 
@@ -123,6 +131,12 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** Tied by name: the Mart sync writes brand names, not ids. */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class, 'brand_name', 'name');
     }
 
     /** Always a crawlable CDN URL, even for rows synced before the CDN switch. */

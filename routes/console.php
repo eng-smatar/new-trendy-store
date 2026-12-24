@@ -10,5 +10,6 @@ Schedule::command('mart:sync-catalog')->weeklyOn(5, '04:22')->withoutOverlapping
 Schedule::command('mart:sync-towns')->daily()->withoutOverlapping();
 Schedule::command('mart:sync-orders')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('mart:resend-orders')->everyMinute()->withoutOverlapping();
+Schedule::command('brands:sync')->dailyAt('05:10')->withoutOverlapping();
 Schedule::command('images:prune')->daily()->withoutOverlapping();
 Schedule::command('horizon:snapshot')->everyFiveMinutes(); // feeds Horizon's metrics graphs

@@ -96,6 +96,11 @@ return [
     'facebook_new_key_help' => 'The current link stops working, and the new one must be entered in Commerce Manager.',
     'facebook_brand_help' => 'Used for products without a brand. Left empty, the store name is used.',
     'facebook_status' => 'Chosen products: :chosen · sent now: :sent · last read by Facebook: :fetched',
+    'brand' => 'Brand',
+    'brands' => 'Brands',
+    'logo' => 'Logo',
+    'brands_fetch' => 'Fetch logos from Mart',
+    'brands_fetch_queued' => 'Updating the brands and fetching missing logos.',
     'tabs' => [
         'listing' => 'Product listing',
         'ordering' => 'Ordering',

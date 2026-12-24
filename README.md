@@ -46,6 +46,10 @@ Uploaded images that no product uses are deleted by the daily `images:prune` com
 
 MCP tools act with administrator privileges, so keep `MCP_TOKEN` private.
 
+## Brands
+
+Brands come with the products: a brand is listed as soon as a product uses its name. `brands:sync` (daily, or "Fetch logos from Mart" on the admin's Brands page) lists new names and downloads missing logos from Mart's public brands page into `storage/app/public/brands`. A logo the admin uploaded is never replaced.
+
 ## Facebook shop
 
 Chosen products are offered to Facebook as a feed that Meta reads on a schedule.

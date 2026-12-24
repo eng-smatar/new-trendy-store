@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
@@ -69,6 +70,7 @@ class Home extends Component
             'announcement' => Setting::get('announcement'),
             'slides' => $this->slides(),
             'categories' => Category::tiles($arrivals->modelKeys()),
+            'brands' => Brand::tiles(),
             'featured' => Product::visible()->where('featured', true)->orderByDesc('id')->limit(8)->get(),
             'arrivals' => $arrivals,
         ])->layoutData([

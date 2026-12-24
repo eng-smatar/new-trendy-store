@@ -298,7 +298,7 @@ class CatalogTest extends TestCase
         Product::factory()->count(12)->sequence(fn ($sequence) => ['id' => 9_000_000 + $sequence->index])->create(['category_id' => null]); // these fill "new arrivals", whose covers the tiles skip
 
         // The ninth, with the fewest products, is only on the full page.
-        $this->get('/')->assertOk()->assertSee('قسم 8')->assertDontSee('قسم 9')->assertSee('href="'.url('/categories').'" class="btn-ghost', false);
+        $this->get('/')->assertOk()->assertSee('href="'.url('/categories/8').'" class="lift', false)->assertDontSee('href="'.url('/categories/9').'" class="lift', false)->assertSee('href="'.url('/categories').'" class="btn-ghost', false);
         $this->get('/categories')->assertOk()->assertSee('قسم 9')->assertSee('https://cdn.example.com/9.jpg');
     }
 }
