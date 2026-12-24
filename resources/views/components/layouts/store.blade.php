@@ -92,6 +92,7 @@
     </main>
 
     <x-store-footer />
+    <x-bottom-nav />
     <x-toast />
     @if (filled($footerScripts))
         {!! $footerScripts !!}

@@ -6,6 +6,8 @@ return [
     'search' => 'بحث',
     'search_placeholder' => 'ابحث عن منتج',
     'cart' => 'السلة',
+    'new' => 'جديدنا',
+    'quick_nav' => 'التنقل السريع',
     'categories' => 'الأقسام',
     'featured' => 'منتجات مميزة',
     'new_arrivals' => 'وصل حديثاً',

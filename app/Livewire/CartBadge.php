@@ -8,6 +8,9 @@ use Livewire\Component;
 
 class CartBadge extends Component
 {
+    /** True on the phone tab bar, where only the count shows. */
+    public bool $tab = false;
+
     #[On('cart-updated')]
     public function refresh(): void {}
 

@@ -113,7 +113,7 @@
 
     {{-- Phones: keep buying one tap away once the main button has scrolled off. --}}
     @if ($stock > 0)
-        <div class="sticky-buy fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white p-3 md:hidden"
+        <div class="sticky-buy fixed inset-x-0 z-30 flex items-center gap-3 border-t border-line bg-white p-3 md:hidden"
              x-show="! atButton" x-cloak x-transition.opacity style="display: none">
             <x-price :amount="$product->selling_price" class="title-3 text-brand" />
             <button type="button" wire:click="addToCart" wire:loading.attr="disabled" class="btn-primary min-h-12 flex-1">{{ __('store.add_to_cart') }}</button>

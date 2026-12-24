@@ -30,6 +30,7 @@
             </button>
         </form>
 
-        <div class="ms-auto md:ms-0"><livewire:cart-badge /></div>
+        {{-- Phones reach the cart from the bottom bar. --}}
+        <div class="hidden md:block"><livewire:cart-badge /></div>
     </div>
 </header>

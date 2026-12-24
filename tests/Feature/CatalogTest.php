@@ -282,4 +282,9 @@ class CatalogTest extends TestCase
 
         $this->assertSame('<div><p>x</p></div>', Product::safeHtml('<div class="fixed inset-0" style="position:fixed;z-index:99"><p>x</p></div>'));
     }
+
+    public function test_phones_get_a_bottom_tab_bar_that_marks_the_current_page(): void
+    {
+        $this->get('/track')->assertOk()->assertSeeInOrder(['aria-label="التنقل السريع"', 'جديدنا', 'href="'.url('/track').'"  aria-current="page"'], false);
+    }
 }
