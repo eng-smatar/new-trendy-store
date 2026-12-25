@@ -30,20 +30,19 @@ class FacebookFeedTest extends TestCase
         Setting::set('facebook_enabled', true);
         $chosen = Product::factory()->create(['facebook' => true, 'name' => 'ساعة', 'brand_name' => null,
             'description' => '<p>وصف <b>جميل</b></p><p>سطر</p>', 'images' => ['https://cdn.example.com/a.jpg', 'own-products/b.png']]);
-        $soldOut = Product::factory()->create(['facebook' => true, 'total_quantity' => 0]);
+        Product::factory()->create(['facebook' => true, 'total_quantity' => 0]);
         Product::factory()->create(['facebook' => false]);
         Product::factory()->create(['facebook' => true, 'hidden' => true]);
 
         $lines = collect($this->feed())->keyBy('id');
 
-        $this->assertEqualsCanonicalizing([(string) $chosen->id, (string) $soldOut->id], $lines->keys()->all());
+        $this->assertEquals([$chosen->id], $lines->keys()->all()); // the sold-out one is left out
         $line = $lines[(string) $chosen->id];
         $this->assertSame(['ساعة', 'وصف جميل سطر', 'in stock', 'new', '120.00 ILS'], [$line['title'], $line['description'], $line['availability'], $line['condition'], $line['price']]);
         $this->assertSame(url('/products/'.$chosen->id), $line['link']);
         $this->assertSame('https://cdn.example.com/a.jpg', $line['image_link']);
         $this->assertStringEndsWith('/storage/own-products/b.png', $line['additional_image_link']);
         $this->assertSame(Setting::get('store_name'), $line['brand']); // no brand of its own
-        $this->assertSame('out of stock', $lines[(string) $soldOut->id]['availability']);
         $this->assertNotNull(Setting::get('facebook_fetched_at'));
     }
 
@@ -53,13 +52,15 @@ class FacebookFeedTest extends TestCase
         Setting::set('facebook_default_brand', 'Trendy');
         $product = Product::factory()->create(['facebook' => true, 'combinations' => [
             ['id' => 1, 'available_quantity' => 2, 'attributes' => [['group' => 'اللون', 'name' => 'أحمر'], ['group' => 'المقاس', 'name' => '40']]],
-            ['id' => 2, 'available_quantity' => 0, 'attributes' => [['group' => 'الخامة', 'name' => 'جلد']]],
+            ['id' => 2, 'available_quantity' => 1, 'attributes' => [['group' => 'الخامة', 'name' => 'جلد']]],
+            ['id' => 3, 'available_quantity' => 0, 'attributes' => [['group' => 'اللون', 'name' => 'أزرق']]],
         ]]);
 
-        [$first, $second] = $this->feed();
+        $this->assertCount(2, $lines = $this->feed()); // the sold-out option is left out
+        [$first, $second] = $lines;
 
         $this->assertSame([$product->id.'-1', (string) $product->id, 'أحمر', '40', 'in stock', 'Trendy'], [$first['id'], $first['item_group_id'], $first['color'], $first['size'], $first['availability'], $first['brand']]);
-        $this->assertSame([$product->id.'-2', 'الخامة:جلد', 'out of stock'], [$second['id'], $second['additional_variant_attribute'], $second['availability']]);
+        $this->assertSame([$product->id.'-2', 'الخامة:جلد', 'in stock'], [$second['id'], $second['additional_variant_attribute'], $second['availability']]);
     }
 
     public function test_the_feed_needs_the_key_and_the_switch(): void

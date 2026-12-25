@@ -31,13 +31,13 @@ class FacebookFeed
         return url('/feeds/facebook/'.self::key().'.csv');
     }
 
-    /** Chosen products that shoppers can see; sold-out ones stay, marked out of stock. */
+    /** Chosen products that shoppers can buy now: a sold-out one leaves the feed, and Facebook removes it. */
     public static function products(): Builder
     {
-        return Product::visible(soldOutToo: true)->where('facebook', true);
+        return Product::visible()->where('facebook', true);
     }
 
-    /** @return array<int, array<string, string>> one line for the product, or one per option */
+    /** @return array<int, array<string, string>> one line for the product, or one per option that is in stock */
     public static function lines(Product $product): array
     {
         $images = fn (?array $own) => array_values(array_unique(array_filter(array_map(
@@ -86,6 +86,6 @@ class FacebookFeed
             }
 
             return $line($product->id.'-'.$c['id'], $product->stock($c['id']), $images($c['images'] ?? null), $extra + ['additional_variant_attribute' => implode(',', $other)]);
-        }, $product->combinations);
+        }, array_values(array_filter($product->combinations, fn (array $c) => $product->stock($c['id']) > 0)));
     }
 }

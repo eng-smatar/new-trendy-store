@@ -58,7 +58,7 @@ Chosen products are offered to Facebook as a feed that Meta reads on a schedule.
 - In the products table, switch "Facebook" on for each product to send (or select several and use the bulk action).
 - In Meta Commerce Manager: Catalogue → Data sources → Data feed → Scheduled feed, paste the link and choose hourly.
 
-Only chosen products that shoppers can see are sent; sold-out ones go as out of stock, and a product with options goes as one item per option. Shoppers order on the website. "New link" in the settings replaces the secret in the address; the old link stops working.
+Only chosen products that shoppers can buy now are sent: a sold-out product, or a sold-out option, leaves the feed until it is back in stock. A product with options goes as one item per option. Shoppers order on the website. "New link" in the settings replaces the secret in the address; the old link stops working.
 
 ## Going live
 
