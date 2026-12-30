@@ -53,6 +53,17 @@ class AdminAccessTest extends TestCase
             ->sortTable('profit', 'asc')->assertCanSeeTableRecords([$none, $small, $big], inOrder: true);
     }
 
+    public function test_product_list_links_to_the_store_only_for_products_shoppers_can_open(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $shown = Product::factory()->create();
+        $hidden = Product::factory()->create(['hidden' => true]);
+
+        Livewire::test(ListProducts::class)
+            ->assertSeeHtml('href="'.url('/products/'.$shown->id).'" target="_blank"')
+            ->assertDontSeeHtml('href="'.url('/products/'.$hidden->id).'"');
+    }
+
     public function test_product_list_filters(): void
     {
         $this->actingAs(User::factory()->create());

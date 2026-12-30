@@ -101,6 +101,7 @@ return [
     'logo' => 'Logo',
     'brands_fetch' => 'Fetch logos from Mart',
     'brands_fetch_queued' => 'Updating the brands and fetching missing logos.',
+    'view_in_store' => 'View in the store',
     'tabs' => [
         'listing' => 'Product listing',
         'ordering' => 'Ordering',
