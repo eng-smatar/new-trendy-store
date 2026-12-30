@@ -97,5 +97,19 @@
     @if (filled($footerScripts))
         {!! $footerScripts !!}
     @endif
+    {{-- Product events for the Meta pixel the admin pasted in the custom code, named by the ids the Facebook feed uses. --}}
+    <script>
+        window.pixel = function (event, data, once) {
+            try {
+                if (! window.fbq || (once && localStorage.getItem('pixel:' + once))) return;
+                fbq('track', event, data, once ? { eventID: once } : {});
+                once && localStorage.setItem('pixel:' + once, 1);
+            } catch (e) {}
+        };
+        window.addEventListener('pixel', (e) => pixel(e.detail.name, e.detail.data));
+        @foreach ($pixelEvents ?? [] as $pixelEvent)
+            pixel(...@json($pixelEvent));
+        @endforeach
+    </script>
 </body>
 </html>

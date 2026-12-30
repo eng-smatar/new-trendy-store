@@ -31,6 +31,12 @@ class FacebookFeed
         return url('/feeds/facebook/'.self::key().'.csv');
     }
 
+    /** A catalogue item's id, as the feed lists it and as the pixel's events must name it. */
+    public static function id(int $productId, ?int $combinationId = null): string
+    {
+        return $combinationId ? $productId.'-'.$combinationId : (string) $productId;
+    }
+
     /** Chosen products that shoppers can buy now: a sold-out one leaves the feed, and Facebook removes it. */
     public static function products(): Builder
     {
@@ -85,7 +91,7 @@ class FacebookFeed
                 $field ? $extra[$field] = (string) ($a['name'] ?? '') : $other[] = ($a['group'] ?? '').':'.($a['name'] ?? '');
             }
 
-            return $line($product->id.'-'.$c['id'], $product->stock($c['id']), $images($c['images'] ?? null), $extra + ['additional_variant_attribute' => implode(',', $other)]);
+            return $line(self::id($product->id, $c['id']), $product->stock($c['id']), $images($c['images'] ?? null), $extra + ['additional_variant_attribute' => implode(',', $other)]);
         }, array_values(array_filter($product->combinations, fn (array $c) => $product->stock($c['id']) > 0)));
     }
 }

@@ -127,5 +127,17 @@ Route::get('/orders/{reference}/done', function (string $reference) {
     $references = array_values(array_unique([$reference, ...array_map('strval', (array) request('with'))]));
     abort_unless(! array_diff($references, session('placed_orders', [])), 404);
 
-    return view('order-done', ['orders' => Order::whereIn('reference', $references)->orderBy('id')->get()]);
+    $orders = Order::whereIn('reference', $references)->with('items')->orderBy('id')->get();
+    $contents = $orders->flatMap->items->map(fn ($item) => [
+        'id' => FacebookFeed::id($item->product_id, $item->combination_id), 'quantity' => $item->quantity, 'item_price' => (float) $item->unit_price,
+    ])->values();
+
+    return view('order-done', ['orders' => $orders, 'purchase' => ['Purchase', [
+        'content_ids' => $contents->pluck('id')->unique()->values(),
+        'content_type' => 'product',
+        'contents' => $contents,
+        'num_items' => $contents->sum('quantity'),
+        'value' => round($orders->sum('customer_total'), 2),
+        'currency' => 'ILS',
+    ], $orders->pluck('reference')->implode('+')]]); // the reference stops a reload from counting the purchase twice
 });

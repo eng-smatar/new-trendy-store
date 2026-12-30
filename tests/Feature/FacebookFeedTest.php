@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Livewire\ProductPage;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
@@ -93,5 +94,20 @@ class FacebookFeedTest extends TestCase
         $this->assertNotSame($old, FacebookFeed::url());
         $this->get($old)->assertNotFound();
         $this->get(FacebookFeed::url())->assertOk();
+    }
+
+    public function test_the_pixel_names_products_by_their_feed_ids(): void
+    {
+        Setting::set('facebook_enabled', true);
+        $plain = Product::factory()->create(['facebook' => true]);
+        $withOptions = Product::factory()->create(['facebook' => true, 'combinations' => [['id' => 7, 'available_quantity' => 2, 'attributes' => []]]]);
+        $feedIds = array_column($this->feed(), 'id');
+
+        $this->get('/products/'.$plain->id)->assertSee('pixel(...["ViewContent",{"content_ids":["'.$plain->id.'"],"content_type":"product",', false);
+        $this->get('/products/'.$withOptions->id)->assertSee('"content_ids":["'.$withOptions->id.'"],"content_type":"product_group"', false);
+
+        Livewire::test(ProductPage::class, ['id' => $withOptions->id])->call('addToCart')
+            ->assertDispatched('pixel', fn (string $name, array $params) => $params['name'] === 'AddToCart'
+                && $params['data']['content_type'] === 'product' && in_array($params['data']['content_ids'][0], $feedIds, true));
     }
 }

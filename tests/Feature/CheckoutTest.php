@@ -94,7 +94,10 @@ class CheckoutTest extends TestCase
         $this->assertTrue($order->quote_verified);
         $this->assertSame([], app(Cart::class)->raw());
         Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/api/v1/orders'));
-        $this->get("/orders/{$order->reference}/done")->assertOk();
+        // The pixel is told what was bought, by the ids the Facebook feed uses.
+        $this->get("/orders/{$order->reference}/done")->assertOk()
+            ->assertSee('pixel(...["Purchase",{"content_ids":["'.$product->id.'"],"content_type":"product"', false)
+            ->assertSee('"value":140,"currency":"ILS"},"'.$order->reference.'"]', false);
     }
 
     public function test_every_admin_is_emailed_in_their_language_with_the_order_details(): void

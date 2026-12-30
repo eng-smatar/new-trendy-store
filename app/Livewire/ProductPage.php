@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\Cart;
+use App\Services\FacebookFeed;
 use App\Support\ImageUrl;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -47,6 +48,13 @@ class ProductPage extends Component
         $this->message = '';
         $this->dispatch('cart-updated');
         $this->dispatch('toast', message: __('store.added'));
+        $this->dispatch('pixel', name: 'AddToCart', data: [
+            'content_ids' => [$id = FacebookFeed::id($product->id, $this->combinationId)],
+            'content_type' => 'product',
+            'contents' => [['id' => $id, 'quantity' => $quantity, 'item_price' => (float) $product->selling_price]],
+            'value' => round($product->selling_price * $quantity, 2),
+            'currency' => 'ILS',
+        ]);
     }
 
     public function render()
@@ -123,6 +131,14 @@ class ProductPage extends Component
             'price' => number_format((float) $product->selling_price, 2, '.', ''),
             'availability' => $stock > 0 ? 'instock' : 'out of stock',
             'structuredData' => $structuredData,
+            // With options the feed lists each one under the product's id as its group.
+            'pixelEvents' => [['ViewContent', [
+                'content_ids' => [(string) $product->id],
+                'content_type' => $product->combinations ? 'product_group' : 'product',
+                'content_name' => $product->name,
+                'value' => (float) $product->selling_price,
+                'currency' => 'ILS',
+            ]]],
         ]);
     }
 }
