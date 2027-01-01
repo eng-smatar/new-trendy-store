@@ -26,6 +26,8 @@
     $headerScripts = Setting::get('header_scripts');
     $afterBodyScripts = Setting::get('after_body_scripts');
     $footerScripts = Setting::get('footer_scripts');
+    // A product page starts the chat with its name and link.
+    $whatsappText = $ogType === 'product' ? __('store.whatsapp_product')."\n".($title ?? '')."\n".$canonicalUrl : __('store.whatsapp_hello');
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -93,6 +95,7 @@
 
     <x-store-footer />
     <x-bottom-nav />
+    <x-whatsapp-button :text="$whatsappText" />
     <x-toast />
     @if (filled($footerScripts))
         {!! $footerScripts !!}

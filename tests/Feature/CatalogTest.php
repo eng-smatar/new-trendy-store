@@ -283,6 +283,16 @@ class CatalogTest extends TestCase
         $this->assertSame('<div><p>x</p></div>', Product::safeHtml('<div class="fixed inset-0" style="position:fixed;z-index:99"><p>x</p></div>'));
     }
 
+    public function test_the_whatsapp_button_needs_a_number_and_opens_with_the_product_link(): void
+    {
+        $product = Product::factory()->create();
+        $this->get('/')->assertDontSee('wa.me');
+
+        Setting::set('whatsapp', '970599000000');
+        $this->get('/')->assertSee('https://wa.me/970599000000?text='.rawurlencode(__('store.whatsapp_hello', locale: 'ar')).'"', false);
+        $this->get('/products/'.$product->id)->assertSee(rawurlencode(url('/products/'.$product->id)), false);
+    }
+
     public function test_phones_get_a_bottom_tab_bar_that_marks_the_current_page(): void
     {
         $this->get('/track')->assertOk()->assertSeeInOrder(['aria-label="التنقل السريع"', 'جديدنا', 'href="'.url('/track').'"  aria-current="page"'], false);

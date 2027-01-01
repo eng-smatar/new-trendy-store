@@ -100,4 +100,6 @@ footer :focus-visible { outline-color: white; }
     body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
     body:has(.sticky-buy) { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
     .sticky-buy { bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+    .whatsapp-float { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    body:has(.sticky-buy) .whatsapp-float { bottom: calc(9rem + env(safe-area-inset-bottom)); }
 }
