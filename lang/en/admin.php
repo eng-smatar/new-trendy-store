@@ -77,7 +77,7 @@ return [
     'all_time' => 'All time',
     'save' => 'Save',
     'saved' => 'Saved',
-    'whatsapp_help' => 'Digits only, with country code',
+    'whatsapp_help' => 'Digits with country code, e.g. +970599000000',
     'filters' => [
         'in_store' => 'Shown in store',
         'in_stock' => 'In stock',

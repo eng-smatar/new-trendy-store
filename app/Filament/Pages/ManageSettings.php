@@ -113,7 +113,7 @@ class ManageSettings extends Page
                 Tab::make(__('admin.tabs.contact'))->schema([
                     Textarea::make('footer_text')->label(__('admin.fields.footer_text'))->maxLength(300),
                     $text('contact_phone', 40)->tel(),
-                    $text('whatsapp', 20)->regex('/^[0-9]{8,15}$/')->helperText(__('admin.whatsapp_help')),
+                    $text('whatsapp', 20)->regex('/^\+?[0-9]{8,15}$/')->helperText(__('admin.whatsapp_help')),
                     $text('contact_email')->email(),
                     $text('contact_address'),
                     Repeater::make('social_links')->label(__('admin.fields.social_links'))->maxItems(8)->defaultItems(0)->schema([

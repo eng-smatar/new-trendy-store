@@ -1,6 +1,6 @@
 {{-- Floating chat button: opens WhatsApp with the admin's number and a ready first message. Hidden while no number is set. --}}
 @props(['text'])
-@if ($number = \App\Models\Setting::get('whatsapp'))
+@if ($number = ltrim((string) \App\Models\Setting::get('whatsapp'), '+'))
     <a href="https://wa.me/{{ $number }}?text={{ rawurlencode($text) }}" target="_blank" rel="noopener"
        aria-label="{{ __('store.whatsapp_chat') }}" title="{{ __('store.whatsapp_chat') }}"
        class="whatsapp-float fixed start-4 bottom-4 z-30 grid size-14 place-items-center rounded-full bg-[#1fa855] text-white shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">

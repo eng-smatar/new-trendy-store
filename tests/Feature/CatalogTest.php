@@ -294,7 +294,7 @@ class CatalogTest extends TestCase
         $product = Product::factory()->create();
         $this->get('/')->assertDontSee('wa.me');
 
-        Setting::set('whatsapp', '970599000000');
+        Setting::set('whatsapp', '+970599000000');
         $this->get('/')->assertSee('https://wa.me/970599000000?text='.rawurlencode(__('store.whatsapp_hello', locale: 'ar')).'"', false);
         $this->get('/products/'.$product->id)->assertSee(rawurlencode(url('/products/'.$product->id)), false);
     }

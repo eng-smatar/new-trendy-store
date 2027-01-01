@@ -43,7 +43,7 @@
 
                 <ul class="flex flex-wrap gap-x-4 gap-y-2">
                     @if ($phone = Setting::get('contact_phone'))<li><a href="tel:{{ $phone }}"><bdi dir="ltr">{{ $phone }}</bdi></a></li>@endif
-                    @if ($whatsapp = Setting::get('whatsapp'))<li><a href="https://wa.me/{{ $whatsapp }}" rel="noopener">{{ __('store.whatsapp') }}</a></li>@endif
+                    @if ($whatsapp = ltrim((string) Setting::get('whatsapp'), '+'))<li><a href="https://wa.me/{{ $whatsapp }}" rel="noopener">{{ __('store.whatsapp') }}</a></li>@endif
                     @if ($email = Setting::get('contact_email'))<li><a href="mailto:{{ $email }}">{{ $email }}</a></li>@endif
                     @if ($address = Setting::get('contact_address'))<li>{{ $address }}</li>@endif
                 </ul>
