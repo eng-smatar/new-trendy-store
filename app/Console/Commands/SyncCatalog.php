@@ -11,6 +11,7 @@ use App\Services\Pricing;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -137,7 +138,11 @@ class SyncCatalog extends Command
             // a quick pass has no descriptions, so it leaves those alone too.
             if ($rows) {
                 $keep = ['id', 'created_at', ...($quick ? ['description', 'description_short'] : [])];
+                $ids = array_column($rows, 'id');
+                $new = array_diff($ids, Product::whereIn('id', $ids)->pluck('id')->all());
                 Product::upsert($rows, ['id'], array_values(array_diff(array_keys($rows[0]), $keep)));
+                // A product's first price becomes its special price: it stays until the admin changes it.
+                Product::whereIn('id', $new)->where('selling_price', '>', 0)->update(['price_override' => DB::raw('selling_price')]);
             }
             $count += count($rows);
         } while ($response['meta']['pagination']['has_next'] ?? false);

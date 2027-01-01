@@ -71,7 +71,7 @@ Only chosen products that shoppers can buy now are sent: a sold-out product, or 
 - `MART_BASE_URL=https://mart.ps` with the `mk_live_` key. Keys never go in git.
 - Behind a proxy or CDN, configure trusted proxies, or the per-IP order limit sees one address.
 - Confirm with Mart that you may sell through your own website.
-- In `/admin` settings: prices come from Mart's public price unless you set one on a product; set the store name, contacts and policy pages.
+- In `/admin` settings: a product's price is Mart's public price when it is first pulled, saved as its special price, and stays until you change it (products pulled before this rule keep following Mart's public price unless you set one); set the store name, contacts and policy pages.
 - Back up the database and `storage/app/public`.
 
 ## Updating

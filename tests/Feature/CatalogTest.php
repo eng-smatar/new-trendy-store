@@ -61,10 +61,16 @@ class CatalogTest extends TestCase
         Product::factory()->create(['id' => 2]);
         Http::fake([
             '*/categories' => Http::response(['data' => ['categories' => [['category_id' => 9, 'category_name' => 'a > b']]]]),
-            '*/products*' => Http::response($this->page([self::martProduct(1, 90)])),
+            '*/products*' => Http::sequence()
+                ->push($this->page([self::martProduct(1, 90), self::martProduct(3, 100)]))
+                ->push($this->page([self::martProduct(1, 90), self::martProduct(3, 100, ['price' => ['group_price' => 100, 'public_price' => 150]])])),
         ]);
 
         $this->artisan('mart:sync-catalog')->assertSuccessful();
+        $this->assertEquals(120, Product::find(3)->price_override); // a new product's first price is saved as its own
+
+        $this->artisan('mart:sync-catalog')->assertSuccessful();
+        $this->assertEquals(120, Product::find(3)->selling_price); // and no longer follows Mart's public price
 
         $kept = Product::find(1);
         $this->assertEquals(175, $kept->selling_price);
