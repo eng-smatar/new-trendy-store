@@ -104,7 +104,7 @@ class FacebookFeedTest extends TestCase
         $feedIds = array_column($this->feed(), 'id');
 
         $this->get('/products/'.$plain->id)->assertSee('pixel(...["ViewContent",{"content_ids":["'.$plain->id.'"],"content_type":"product",', false);
-        $this->get('/products/'.$withOptions->id)->assertSee('"content_ids":["'.$withOptions->id.'"],"content_type":"product_group"', false);
+        $this->get('/products/'.$withOptions->id)->assertSee('"content_ids":["'.$withOptions->id.'-7"],"content_type":"product",', false);
 
         Livewire::test(ProductPage::class, ['id' => $withOptions->id])->call('addToCart')
             ->assertDispatched('pixel', fn (string $name, array $params) => $params['name'] === 'AddToCart'

@@ -131,10 +131,10 @@ class ProductPage extends Component
             'price' => number_format((float) $product->selling_price, 2, '.', ''),
             'availability' => $stock > 0 ? 'instock' : 'out of stock',
             'structuredData' => $structuredData,
-            // With options the feed lists each one under the product's id as its group.
+            // The same id as AddToCart and the feed: the option the page opens on.
             'pixelEvents' => [['ViewContent', [
-                'content_ids' => [(string) $product->id],
-                'content_type' => $product->combinations ? 'product_group' : 'product',
+                'content_ids' => [FacebookFeed::id($product->id, $this->combinationId)],
+                'content_type' => 'product',
                 'content_name' => $product->name,
                 'value' => (float) $product->selling_price,
                 'currency' => 'ILS',
